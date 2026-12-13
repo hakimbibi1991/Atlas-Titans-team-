@@ -1,7 +1,6 @@
+
 /*
-  ضع هنا بيانات مشروع Supabase العامة فقط:
-  Project URL و anon/public key أو publishable key.
-  لا تضع service_role key أو كلمة مرور قاعدة البيانات هنا.
+  إعدادات Supabase العامة لموقع ATLAS TITAN'S TEAM
 */
-window.ATLAS_SUPABASE_URL = "ضع رابط مشروع Supabase هنا";
-window.ATLAS_SUPABASE_ANON_KEY = "ضع مفتاح anon/public أو publishable هنا";
+window.ATLAS_SUPABASE_URL = "https://rjhmppxwijbltdwrarzp.supabase.co";
+window.ATLAS_SUPABASE_ANON_KEY = "sb_publishable_Nk3D2hdFB2onecB3a_DyEQ_02TVD3YE";
