@@ -1,14 +1,24 @@
+
 (() => {
   const $ = (id) => document.getElementById(id);
+
   const status = $("connection-status");
   const message = $("app-message");
   const form = $("login-form");
   const panel = $("admin-panel");
+  const athleteForm = $("athlete-form");
+
   let client = null;
+  let athletesCache = [];
 
   function say(text, kind = "") {
     message.textContent = text;
     message.className = `notice ${kind}`;
+  }
+
+  function sayAthlete(text, kind = "") {
+    $("athlete-message").textContent = text;
+    $("athlete-message").className = `notice ${kind}`;
   }
 
   function setStatus(text, kind = "") {
@@ -17,80 +27,12 @@
   }
 
   function configured() {
-    return window.ATLAS_SUPABASE_URL &&
+    return Boolean(
+      window.ATLAS_SUPABASE_URL &&
       window.ATLAS_SUPABASE_ANON_KEY &&
       !window.ATLAS_SUPABASE_URL.includes("ضع رابط") &&
-      !window.ATLAS_SUPABASE_ANON_KEY.includes("ضع مفتاح");
-  }
-
-  async function loadDashboard() {
-    const { data: { user }, error: userError } = await client.auth.getUser();
-    if (userError || !user) return showLogin();
-
-    const { data: profile, error: profileError } = await client
-      .from("profiles").select("full_name, role").eq("id", user.id).single();
-
-    if (profileError || !profile) {
-      await client.auth.signOut();
-      showLogin();
-      say("لم نعثر على الملف الشخصي لهذا الحساب. راجع إعدادات profiles.", "error");
-      return;
-    }
-    if (profile.role !== "admin") {
-      await client.auth.signOut();
-      showLogin();
-      say("هذه النسخة مخصصة لدخول المسؤول فقط. حسابك لا يحمل صلاحية admin.", "error");
-      return;
-    }
-
-    form.hidden = true;
-    panel.hidden = false;
-    $("admin-name").textContent = `مرحبًا، ${profile.full_name || "مدير الفريق"}`;
-
-    const results = await Promise.all([
-      client.from("athletes").select("id, full_name, level, sport, created_at").order("created_at", { ascending: false }).limit(8),
-      client.from("subscriptions").select("id, status"),
-      client.from("attendance").select("id"),
-      client.from("announcements").select("id, title, created_at").order("created_at", { ascending: false }).limit(5)
-    ]);
-
-    const [athletes, subscriptions, attendance, announcements] = results;
-    $("athlete-count").textContent = athletes.error ? "—" : (athletes.data?.length ?? 0);
-    $("subscription-count").textContent = subscriptions.error ? "—" : (subscriptions.data?.length ?? 0);
-    $("attendance-count").textContent = attendance.error ? "—" : (attendance.data?.length ?? 0);
-
-    $("athlete-list").replaceChildren();
-    if (athletes.error) {
-      $("athlete-list").textContent = "تعذر تحميل اللاعبين: " + athletes.error.message;
-    } else if (!athletes.data?.length) {
-      $("athlete-list").textContent = "لا يوجد لاعبون مسجلون بعد.";
-    } else {
-      athletes.data.forEach((a) => {
-        const item = document.createElement("div");
-        item.className = "data-row";
-        const name = document.createElement("strong");
-        name.textContent = a.full_name || "بدون اسم";
-        const detail = document.createElement("span");
-        detail.textContent = [a.level, a.sport].filter(Boolean).join(" · ");
-        item.append(name, detail);
-        $("athlete-list").append(item);
-      });
-    }
-
-    $("announcement-list").replaceChildren();
-    if (announcements.error) {
-      $("announcement-list").textContent = "تعذر تحميل الإعلانات: " + announcements.error.message;
-    } else if (!announcements.data?.length) {
-      $("announcement-list").textContent = "لا توجد إعلانات بعد.";
-    } else {
-      announcements.data.forEach((a) => {
-        const item = document.createElement("div");
-        item.className = "data-row";
-        item.textContent = a.title || "إعلان بدون عنوان";
-        $("announcement-list").append(item);
-      });
-    }
-    say("تم تسجيل الدخول والاتصال بقاعدة البيانات بنجاح.", "success");
+      !window.ATLAS_SUPABASE_ANON_KEY.includes("ضع مفتاح")
+    );
   }
 
   function showLogin() {
@@ -98,38 +40,402 @@
     form.hidden = false;
   }
 
+  function resetAthleteForm() {
+    athleteForm.reset();
+    $("athlete-id").value = "";
+    $("athlete-save").textContent = "حفظ اللاعب";
+    $("athlete-cancel").hidden = true;
+  }
+
+  function showError(prefix, error) {
+    console.error(prefix, error);
+    return `${prefix}: ${error?.message || "حدث خطأ غير معروف."}`;
+  }
+
+  async function loadAthletes() {
+    const list = $("athlete-management-list");
+    list.textContent = "يتم تحميل اللاعبين…";
+
+    const { data, error } = await client
+      .from("athletes")
+      .select("id, full_name, birth_date, level, sport, notes, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      list.textContent = "تعذر تحميل اللاعبين: " + error.message;
+      sayAthlete("تعذر تحميل قائمة اللاعبين.", "error");
+      return;
+    }
+
+    athletesCache = data || [];
+    list.replaceChildren();
+
+    if (athletesCache.length === 0) {
+      list.textContent = "لا يوجد لاعبون مسجلون بعد.";
+      return;
+    }
+
+    athletesCache.forEach((athlete) => {
+      const item = document.createElement("div");
+      item.className = "data-row athlete-row";
+
+      const details = document.createElement("div");
+      details.className = "athlete-details";
+
+      const name = document.createElement("strong");
+      name.textContent = athlete.full_name || "بدون اسم";
+
+      const info = document.createElement("span");
+      info.textContent = [
+        athlete.level || "المستوى غير محدد",
+        athlete.sport || "الرياضة غير محددة",
+        athlete.birth_date || ""
+      ].filter(Boolean).join(" · ");
+
+      details.append(name, info);
+
+      if (athlete.notes) {
+        const notes = document.createElement("span");
+        notes.textContent = "ملاحظات: " + athlete.notes;
+        details.append(notes);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "athlete-actions";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "secondary-button";
+      editButton.textContent = "تعديل";
+      editButton.addEventListener("click", () => editAthlete(athlete.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "secondary-button delete-button";
+      deleteButton.textContent = "حذف";
+      deleteButton.addEventListener("click", () => deleteAthlete(athlete.id));
+
+      actions.append(editButton, deleteButton);
+      item.append(details, actions);
+      list.append(item);
+    });
+  }
+
+  function editAthlete(id) {
+    const athlete = athletesCache.find((item) => item.id === id);
+    if (!athlete) {
+      sayAthlete("لم نعثر على بيانات هذا اللاعب. حدّث القائمة وحاول مجددًا.", "error");
+      return;
+    }
+
+    $("athlete-id").value = athlete.id;
+    $("athlete-name").value = athlete.full_name || "";
+    $("athlete-birth").value = athlete.birth_date || "";
+    $("athlete-level").value = athlete.level || "";
+    $("athlete-sport").value = athlete.sport || "";
+    $("athlete-notes").value = athlete.notes || "";
+
+    $("athlete-save").textContent = "حفظ التعديلات";
+    $("athlete-cancel").hidden = false;
+
+    sayAthlete("أنت تعدّل بيانات: " + athlete.full_name, "success");
+    athleteForm.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  async function deleteAthlete(id) {
+    const athlete = athletesCache.find((item) => item.id === id);
+    if (!athlete) return;
+
+    const confirmed = window.confirm(
+      `هل أنت متأكد من حذف اللاعب "${athlete.full_name}"؟ لا يمكن التراجع عن هذا الحذف.`
+    );
+
+    if (!confirmed) return;
+
+    sayAthlete("جارٍ حذف اللاعب…");
+
+    const { error } = await client
+      .from("athletes")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      sayAthlete(showError("تعذر حذف اللاعب", error), "error");
+      return;
+    }
+
+    if ($("athlete-id").value === id) resetAthleteForm();
+
+    sayAthlete("تم حذف اللاعب بنجاح.", "success");
+    await loadAthletes();
+    await loadCounts();
+  }
+
+  async function saveAthlete(event) {
+    event.preventDefault();
+
+    const id = $("athlete-id").value;
+    const fullName = $("athlete-name").value.trim();
+
+    if (!fullName) {
+      sayAthlete("يرجى كتابة الاسم الكامل للاعب.", "error");
+      return;
+    }
+
+    const athleteData = {
+      full_name: fullName,
+      birth_date: $("athlete-birth").value || null,
+      level: $("athlete-level").value || null,
+      sport: $("athlete-sport").value || null,
+      notes: $("athlete-notes").value.trim() || null
+    };
+
+    const saveButton = $("athlete-save");
+    saveButton.disabled = true;
+    sayAthlete(id ? "جارٍ حفظ التعديلات…" : "جارٍ إضافة اللاعب…");
+
+    try {
+      let result;
+
+      if (id) {
+        result = await client
+          .from("athletes")
+          .update(athleteData)
+          .eq("id", id)
+          .select("id")
+          .single();
+      } else {
+        result = await client
+          .from("athletes")
+          .insert(athleteData)
+          .select("id")
+          .single();
+      }
+
+      if (result.error) {
+        sayAthlete(showError("تعذر حفظ بيانات اللاعب", result.error), "error");
+        return;
+      }
+
+      resetAthleteForm();
+      sayAthlete(
+        id ? "تم تعديل بيانات اللاعب بنجاح." : "تمت إضافة اللاعب بنجاح.",
+        "success"
+      );
+
+      await loadAthletes();
+      await loadCounts();
+    } catch (error) {
+      sayAthlete(showError("حدث خطأ أثناء الحفظ", error), "error");
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
+
+  async function loadCounts() {
+    const results = await Promise.all([
+      client.from("athletes").select("id", { count: "exact", head: true }),
+      client.from("subscriptions").select("id", { count: "exact", head: true }),
+      client.from("attendance").select("id", { count: "exact", head: true })
+    ]);
+
+    const ids = ["athlete-count", "subscription-count", "attendance-count"];
+
+    results.forEach((result, index) => {
+      $(ids[index]).textContent = result.error
+        ? "—"
+        : String(result.count ?? 0);
+    });
+  }
+
+  async function loadRecentAthletes() {
+    const list = $("athlete-list");
+    list.textContent = "يتم تحميل اللاعبين…";
+
+    const { data, error } = await client
+      .from("athletes")
+      .select("id, full_name, level, sport, created_at")
+      .order("created_at", { ascending: false })
+      .limit(8);
+
+    list.replaceChildren();
+
+    if (error) {
+      list.textContent = "تعذر تحميل اللاعبين: " + error.message;
+      return;
+    }
+
+    if (!data?.length) {
+      list.textContent = "لا يوجد لاعبون مسجلون بعد.";
+      return;
+    }
+
+    data.forEach((athlete) => {
+      const item = document.createElement("div");
+      item.className = "data-row";
+
+      const name = document.createElement("strong");
+      name.textContent = athlete.full_name || "بدون اسم";
+
+      const detail = document.createElement("span");
+      detail.textContent = [
+        athlete.level,
+        athlete.sport
+      ].filter(Boolean).join(" · ");
+
+      item.append(name, detail);
+      list.append(item);
+    });
+  }
+
+  async function loadAnnouncements() {
+    const list = $("announcement-list");
+    list.textContent = "يتم تحميل الإعلانات…";
+
+    const { data, error } = await client
+      .from("announcements")
+      .select("id, title, created_at")
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    list.replaceChildren();
+
+    if (error) {
+      list.textContent = "تعذر تحميل الإعلانات: " + error.message;
+      return;
+    }
+
+    if (!data?.length) {
+      list.textContent = "لا توجد إعلانات بعد.";
+      return;
+    }
+
+    data.forEach((announcement) => {
+      const item = document.createElement("div");
+      item.className = "data-row";
+      item.textContent = announcement.title || "إعلان بدون عنوان";
+      list.append(item);
+    });
+  }
+
+  async function loadDashboard() {
+    const { data: { user }, error: userError } = await client.auth.getUser();
+
+    if (userError || !user) {
+      showLogin();
+      return;
+    }
+
+    const { data: profile, error: profileError } = await client
+      .from("profiles")
+      .select("full_name, role")
+      .eq("id", user.id)
+      .single();
+
+    if (profileError || !profile) {
+      await client.auth.signOut();
+      showLogin();
+      say("لم نعثر على الملف الشخصي لهذا الحساب. راجع إعدادات profiles.", "error");
+      return;
+    }
+
+    if (profile.role !== "admin") {
+      await client.auth.signOut();
+      showLogin();
+      say("هذه اللوحة مخصصة للمسؤول فقط. حسابك لا يحمل صلاحية admin.", "error");
+      return;
+    }
+
+    form.hidden = true;
+    panel.hidden = false;
+    $("admin-name").textContent =
+      `مرحبًا، ${profile.full_name || "مدير الفريق"}`;
+
+    resetAthleteForm();
+    sayAthlete("");
+
+    await Promise.all([
+      loadAthletes(),
+      loadCounts(),
+      loadRecentAthletes(),
+      loadAnnouncements()
+    ]);
+
+    say("تم تسجيل الدخول والاتصال بقاعدة البيانات بنجاح.", "success");
+  }
+
   async function start() {
     if (!window.supabase?.createClient) {
       setStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", "error");
       return;
     }
+
     if (!configured()) {
-      setStatus("أضف رابط Supabase والمفتاح العام في ملف config.js ثم ارفع التعديلات إلى GitHub.", "warning");
+      setStatus("أضف رابط Supabase والمفتاح العام في ملف config.js.", "warning");
       return;
     }
-    client = window.supabase.createClient(window.ATLAS_SUPABASE_URL, window.ATLAS_SUPABASE_ANON_KEY);
-    setStatus("تم إعداد الاتصال. يمكنك تجربة تسجيل دخول المسؤول.", "success");
-    const { data: { session } } = await client.auth.getSession();
+
+    client = window.supabase.createClient(
+      window.ATLAS_SUPABASE_URL,
+      window.ATLAS_SUPABASE_ANON_KEY
+    );
+
+    setStatus("تم إعداد الاتصال. يمكنك تسجيل دخول المسؤول.", "success");
+
+    const { data: { session }, error } = await client.auth.getSession();
+
+    if (error) {
+      setStatus("تعذر التحقق من جلسة الدخول: " + error.message, "error");
+      return;
+    }
+
     if (session) await loadDashboard();
   }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!client) return say("أكمل إعداد config.js أولًا.", "error");
+
+    if (!client) {
+      say("الاتصال بقاعدة البيانات غير جاهز. أعد تحميل الصفحة.", "error");
+      return;
+    }
+
     say("جارٍ تسجيل الدخول…");
+
     const { error } = await client.auth.signInWithPassword({
       email: $("email").value.trim(),
       password: $("password").value
     });
-    if (error) return say("تعذر تسجيل الدخول: " + error.message, "error");
+
+    if (error) {
+      say("تعذر تسجيل الدخول: " + error.message, "error");
+      return;
+    }
+
     await loadDashboard();
+  });
+
+  athleteForm.addEventListener("submit", saveAthlete);
+
+  $("athlete-cancel").addEventListener("click", () => {
+    resetAthleteForm();
+    sayAthlete("تم إلغاء التعديل.");
+  });
+
+  $("refresh-athletes").addEventListener("click", async () => {
+    sayAthlete("جارٍ تحديث القائمة…");
+    await loadAthletes();
   });
 
   $("logout-button").addEventListener("click", async () => {
     if (client) await client.auth.signOut();
+    resetAthleteForm();
     showLogin();
     say("تم تسجيل الخروج.");
   });
 
-  start().catch((error) => setStatus("حدث خطأ: " + error.message, "error"));
+  start().catch((error) => {
+    console.error(error);
+    setStatus("حدث خطأ أثناء تشغيل الموقع: " + error.message, "error");
+  });
 })();
