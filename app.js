@@ -70,6 +70,8 @@
 
   function fillAttendanceAthletes() {
     const select = $("attendance-athlete");
+const previousValue = select.value;
+    const select = $("attendance-athlete");
     const previousValue = select.value;
 
     select.replaceChildren();
