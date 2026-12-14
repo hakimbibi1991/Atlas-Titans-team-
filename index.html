@@ -170,6 +170,47 @@
             <button id="refresh-athletes" class="secondary-button" type="button">تحديث القائمة</button>
           </div>
           <div id="athlete-management-list" class="data-list">
+            
+<section class="data-card attendance-management">
+  <h3>إدارة الحضور والغياب</h3>
+  <p class="muted">تسجيل حضور اللاعبين ومتابعة غيابهم.</p>
+
+  <form id="attendance-form" class="athlete-form">
+    <label>
+      اختر اللاعب
+      <select id="attendance-athlete" required>
+        <option value="">اختر لاعبًا</option>
+      </select>
+    </label>
+
+    <label>
+      تاريخ الحصة
+      <input id="attendance-date" type="date" required>
+    </label>
+
+    <label>
+      حالة اللاعب
+      <select id="attendance-status" required>
+        <option value="present">حاضر</option>
+        <option value="absent">غائب</option>
+      </select>
+    </label>
+
+    <div class="form-actions full-field">
+      <button type="submit" class="primary-button">
+        تسجيل الحضور
+      </button>
+    </div>
+  </form>
+
+  <div id="attendance-message" class="notice" role="status" aria-live="polite"></div>
+
+  <h3>سجل الحضور</h3>
+  <div id="attendance-list" class="data-list">
+    سيتم عرض سجلات الحضور هنا.
+  </div>
+</section>
+            
             يتم تحميل اللاعبين…
           </div>
         </section>
