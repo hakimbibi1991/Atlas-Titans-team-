@@ -69,9 +69,12 @@
   }
 
   function fillAttendanceAthletes() {
-    const select = $("attendance-athlete");
-const previousValue = select.value;
-    const select = $("attendance-athlete");
+        const select = $("attendance-athlete");
+
+    if (!select) {
+      throw new Error("العنصر attendance-athlete غير موجود في الصفحة");
+    }
+
     const previousValue = select.value;
 
     select.replaceChildren();
