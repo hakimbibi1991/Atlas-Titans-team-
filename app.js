@@ -7,6 +7,7 @@
   const form = $("login-form");
   const panel = $("admin-panel");
   const athleteForm = $("athlete-form");
+  const attendanceForm = $("attendance-form");
 
   let client = null;
   let athletesCache = [];
@@ -19,6 +20,11 @@
   function sayAthlete(text, kind = "") {
     $("athlete-message").textContent = text;
     $("athlete-message").className = `notice ${kind}`;
+  }
+
+  function sayAttendance(text, kind = "") {
+    $("attendance-message").textContent = text;
+    $("attendance-message").className = `notice ${kind}`;
   }
 
   function setStatus(text, kind = "") {
@@ -52,6 +58,39 @@
     return `${prefix}: ${error?.message || "حدث خطأ غير معروف."}`;
   }
 
+  function setTodayAsDefault() {
+    const now = new Date();
+    const localDate = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
+    $("attendance-date").value = localDate;
+  }
+
+  function fillAttendanceAthletes() {
+    const select = $("attendance-athlete");
+    const previousValue = select.value;
+
+    select.replaceChildren();
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "اختر لاعبًا";
+    select.append(placeholder);
+
+    athletesCache.forEach((athlete) => {
+      const option = document.createElement("option");
+      option.value = athlete.id;
+      option.textContent = athlete.full_name || "بدون اسم";
+      select.append(option);
+    });
+
+    if (athletesCache.some((athlete) => athlete.id === previousValue)) {
+      select.value = previousValue;
+    }
+  }
+
   async function loadAthletes() {
     const list = $("athlete-management-list");
     list.textContent = "يتم تحميل اللاعبين…";
@@ -68,6 +107,7 @@
     }
 
     athletesCache = data || [];
+    fillAttendanceAthletes();
     list.replaceChildren();
 
     if (athletesCache.length === 0) {
@@ -123,6 +163,7 @@
 
   function editAthlete(id) {
     const athlete = athletesCache.find((item) => item.id === id);
+
     if (!athlete) {
       sayAthlete("لم نعثر على بيانات هذا اللاعب. حدّث القائمة وحاول مجددًا.", "error");
       return;
@@ -169,6 +210,7 @@
     sayAthlete("تم حذف اللاعب بنجاح.", "success");
     await loadAthletes();
     await loadCounts();
+    await loadAttendance();
   }
 
   async function saveAthlete(event) {
@@ -225,10 +267,113 @@
 
       await loadAthletes();
       await loadCounts();
+      await loadAttendance();
     } catch (error) {
       sayAthlete(showError("حدث خطأ أثناء الحفظ", error), "error");
     } finally {
       saveButton.disabled = false;
+    }
+  }
+
+  async function loadAttendance() {
+    const list = $("attendance-list");
+    list.textContent = "يتم تحميل سجل الحضور…";
+
+    const { data, error } = await client
+      .from("attendance")
+      .select("id, athlete_id, session_date, status, created_at")
+      .order("session_date", { ascending: false })
+      .limit(100);
+
+    if (error) {
+      list.textContent = "تعذر تحميل سجل الحضور: " + error.message;
+      sayAttendance("تعذر تحميل سجل الحضور.", "error");
+      return;
+    }
+
+    list.replaceChildren();
+
+    if (!data || data.length === 0) {
+      list.textContent = "لا توجد سجلات حضور حتى الآن.";
+      return;
+    }
+
+    data.forEach((record) => {
+      const athlete = athletesCache.find(
+        (item) => item.id === record.athlete_id
+      );
+
+      const item = document.createElement("div");
+      item.className = "data-row";
+
+      const name = document.createElement("strong");
+      name.textContent = athlete
+        ? athlete.full_name
+        : "لاعب غير موجود في القائمة";
+
+      const detail = document.createElement("span");
+      const attendanceStatus = record.status === "present"
+        ? "حاضر"
+        : record.status === "absent"
+          ? "غائب"
+          : record.status;
+
+      detail.textContent =
+        `${record.session_date} · ${attendanceStatus}`;
+
+      item.append(name, detail);
+      list.append(item);
+    });
+  }
+
+  async function saveAttendance(event) {
+    event.preventDefault();
+
+    const athleteId = $("attendance-athlete").value;
+    const sessionDate = $("attendance-date").value;
+    const attendanceStatus = $("attendance-status").value;
+
+    if (!athleteId || !sessionDate) {
+      sayAttendance("يرجى اختيار اللاعب وتاريخ الحصة.", "error");
+      return;
+    }
+
+    const button = attendanceForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    sayAttendance("جارٍ تسجيل الحضور…");
+
+    try {
+      const { data: { user }, error: userError } = await client.auth.getUser();
+
+      if (userError || !user) {
+        sayAttendance("انتهت جلسة الدخول. سجّل الدخول مجددًا.", "error");
+        return;
+      }
+
+      const { error } = await client
+        .from("attendance")
+        .insert({
+          athlete_id: athleteId,
+          session_date: sessionDate,
+          status: attendanceStatus,
+          recorded_by: user.id
+        });
+
+      if (error) {
+        sayAttendance(
+          showError("تعذر تسجيل الحضور. تحقق من اشتراك اللاعب وصلاحيات الحساب", error),
+          "error"
+        );
+        return;
+      }
+
+      sayAttendance("تم تسجيل الحضور بنجاح.", "success");
+      await loadAttendance();
+      await loadCounts();
+    } catch (error) {
+      sayAttendance(showError("حدث خطأ أثناء تسجيل الحضور", error), "error");
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -353,6 +498,8 @@
 
     resetAthleteForm();
     sayAthlete("");
+    sayAttendance("");
+    setTodayAsDefault();
 
     await Promise.all([
       loadAthletes(),
@@ -360,6 +507,8 @@
       loadRecentAthletes(),
       loadAnnouncements()
     ]);
+
+    await loadAttendance();
 
     say("تم تسجيل الدخول والاتصال بقاعدة البيانات بنجاح.", "success");
   }
@@ -425,7 +574,10 @@
   $("refresh-athletes").addEventListener("click", async () => {
     sayAthlete("جارٍ تحديث القائمة…");
     await loadAthletes();
+    await loadAttendance();
   });
+
+  attendanceForm.addEventListener("submit", saveAttendance);
 
   $("logout-button").addEventListener("click", async () => {
     if (client) await client.auth.signOut();
@@ -439,3 +591,4 @@
     setStatus("حدث خطأ أثناء تشغيل الموقع: " + error.message, "error");
   });
 })();
+                 
