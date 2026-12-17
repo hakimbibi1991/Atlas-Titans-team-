@@ -280,56 +280,138 @@
     }
   }
 
-  async function loadAttendance() {
-    const list = $("attendance-list");
-    list.textContent = "يتم تحميل سجل الحضور…";
+async function loadAttendance() {
+  const list = $("attendance-list");
+  list.textContent = "يتم تحميل سجل الحضور…";
 
-    const { data, error } = await client
-      .from("attendance")
-      .select("id, athlete_id, session_date, status, created_at")
-      .order("session_date", { ascending: false })
-      .limit(100);
+  const { data, error } = await client
+    .from("attendance")
+    .select("id, athlete_id, session_date, status, created_at")
+    .order("session_date", { ascending: false })
+    .limit(100);
 
-    if (error) {
-      list.textContent = "تعذر تحميل سجل الحضور: " + error.message;
-      sayAttendance("تعذر تحميل سجل الحضور.", "error");
-      return;
-    }
-
-    list.replaceChildren();
-
-    if (!data || data.length === 0) {
-      list.textContent = "لا توجد سجلات حضور حتى الآن.";
-      return;
-    }
-
-    data.forEach((record) => {
-      const athlete = athletesCache.find(
-        (item) => item.id === record.athlete_id
-      );
-
-      const item = document.createElement("div");
-      item.className = "data-row";
-
-      const name = document.createElement("strong");
-      name.textContent = athlete
-        ? athlete.full_name
-        : "لاعب غير موجود في القائمة";
-
-      const detail = document.createElement("span");
-      const attendanceStatus = record.status === "present"
-        ? "حاضر"
-        : record.status === "absent"
-          ? "غائب"
-          : record.status;
-
-      detail.textContent =
-        `${record.session_date} · ${attendanceStatus}`;
-
-      item.append(name, detail);
-      list.append(item);
-    });
+  if (error) {
+    list.textContent = "تعذر تحميل سجل الحضور: " + error.message;
+    sayAttendance("تعذر تحميل سجل الحضور.", "error");
+    return;
   }
+
+  list.replaceChildren();
+
+  if (!data || data.length === 0) {
+    list.textContent = "لا توجد سجلات حضور حتى الآن.";
+    return;
+  }
+
+  data.forEach((record) => {
+    const athlete = athletesCache.find(
+      (item) => item.id === record.athlete_id
+    );
+
+    const item = document.createElement("div");
+    item.className = "data-row athlete-row";
+
+    const details = document.createElement("div");
+    details.className = "athlete-details";
+
+    const name = document.createElement("strong");
+    name.textContent = athlete
+      ? athlete.full_name
+      : "لاعب غير موجود في القائمة";
+
+    const detail = document.createElement("span");
+    const statusText = record.status === "present"
+      ? "حاضر"
+      : record.status === "absent"
+        ? "غائب"
+        : record.status;
+
+    detail.textContent =
+      `${record.session_date} · ${statusText}`;
+
+    details.append(name, detail);
+
+    const actions = document.createElement("div");
+    actions.className = "athlete-actions";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "secondary-button";
+    editButton.textContent = "تعديل";
+    editButton.addEventListener("click", () => {
+      editAttendance(record.id, record.status);
+    });
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "secondary-button delete-button";
+    deleteButton.textContent = "حذف";
+    deleteButton.addEventListener("click", () => {
+      deleteAttendance(record.id);
+    });
+
+    actions.append(editButton, deleteButton);
+    item.append(details, actions);
+    list.append(item);
+  });
+}
+  
+async function editAttendance(id, currentStatus) {
+  const newStatus = window.prompt(
+    "اكتب حاضر أو غائب:",
+    currentStatus === "present" ? "حاضر" : "غائب"
+  );
+
+  if (newStatus === null) return;
+
+  const status = newStatus.trim() === "حاضر"
+    ? "present"
+    : newStatus.trim() === "غائب"
+      ? "absent"
+      : null;
+
+  if (!status) {
+    sayAttendance("يرجى كتابة حاضر أو غائب فقط.", "error");
+    return;
+  }
+
+  const { error } = await client
+    .from("attendance")
+    .update({ status })
+    .eq("id", id);
+
+  if (error) {
+    sayAttendance(showError("تعذر تعديل الحضور", error), "error");
+    return;
+  }
+
+  sayAttendance("تم تعديل سجل الحضور بنجاح.", "success");
+  await loadAttendance();
+}
+  
+async function deleteAttendance(id) {
+  const confirmed = window.confirm(
+    "هل أنت متأكد من حذف سجل الحضور هذا؟ لا يمكن التراجع عن الحذف."
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await client
+    .from("attendance")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    sayAttendance(showError("تعذر حذف سجل الحضور", error), "error");
+    return;
+  }
+
+  sayAttendance("تم حذف سجل الحضور بنجاح.", "success");
+
+  await loadAttendance();
+  await loadCounts();
+}
+  
 
   async function saveAttendance(event) {
     event.preventDefault();
