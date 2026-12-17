@@ -8,7 +8,17 @@
   const panel = $("admin-panel");
   const athleteForm = $("athlete-form");
   const attendanceForm = $("attendance-form");
-
+const subscriptionCreateForm = $("subscription-create-form");
+const subscriptionPaymentForm = $("subscription-payment-form");
+const subscriptionAthlete = $("subscription-athlete");
+const subscriptionMonth = $("subscription-month");
+const subscriptionAmountDue = $("subscription-amount-due");
+const paymentSubscription = $("payment-subscription");
+const paymentAmount = $("payment-amount");
+const paymentNotes = $("payment-notes");
+const subscriptionList = $("subscription-list");
+const subscriptionMessage = $("subscription-message");
+const refreshSubscriptionsButton = $("refresh-subscriptions");
   let client = null;
   let athletesCache = [];
 
