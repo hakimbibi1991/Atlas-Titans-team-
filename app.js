@@ -826,7 +826,17 @@ async function deleteAttendance(id) {
   });
 
   attendanceForm.addEventListener("submit", saveAttendance);
+if (subscriptionCreateForm) {
+  subscriptionCreateForm.addEventListener("submit", createSubscription);
+}
 
+if (subscriptionPaymentForm) {
+  subscriptionPaymentForm.addEventListener("submit", saveSubscriptionPayment);
+}
+
+if (refreshSubscriptionsButton) {
+  refreshSubscriptionsButton.addEventListener("click", loadSubscriptions);
+}
   $("logout-button").addEventListener("click", async () => {
     if (client) await client.auth.signOut();
     resetAthleteForm();
