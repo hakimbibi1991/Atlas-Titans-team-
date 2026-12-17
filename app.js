@@ -269,6 +269,7 @@ function fillSubscriptionAthletes() {
 
     athletesCache = data || [];
     fillAttendanceAthletes();
+    fillSubscriptionAthletes();
     list.replaceChildren();
 
     if (athletesCache.length === 0) {
