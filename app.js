@@ -355,7 +355,7 @@
         return;
       }
 
-      const { error } = await client
+            const { error } = await client
         .from("attendance")
         .insert({
           athlete_id: athleteId,
@@ -365,10 +365,14 @@
         });
 
       if (error) {
-        sayAttendance(
-          showError("تعذر تسجيل الحضور. تحقق من اشتراك اللاعب وصلاحيات الحساب", error),
-          "error"
-        );
+        if (error.code === "23505") {
+          sayAttendance(
+            "تم تسجيل حضور أو غياب هذا اللاعب مسبقًا في هذا اليوم.",
+            "error"
+          );
+        } else {
+          sayAttendance(showError("تعذر تسجيل الحضور", error), "error");
+        }
         return;
       }
 
