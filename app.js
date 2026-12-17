@@ -757,7 +757,8 @@ async function deleteAttendance(id) {
     ]);
 
     await loadAttendance();
-
+       fillSubscriptionAthletes();
+    await loadSubscriptions();
     say("تم تسجيل الدخول والاتصال بقاعدة البيانات بنجاح.", "success");
   }
 
