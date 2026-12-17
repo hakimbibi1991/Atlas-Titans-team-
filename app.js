@@ -95,7 +95,163 @@
       select.value = previousValue;
     }
   }
+  function saySubscription(text, kind = "") {
+  if (!subscriptionMessage) return;
 
+  subscriptionMessage.textContent = text;
+  subscriptionMessage.className = "notice";
+
+  if (kind) {
+    subscriptionMessage.classList.add(kind);
+  }
+  }
+function fillSubscriptionAthletes() {
+  if (!subscriptionAthlete) return;
+
+  const previousValue = subscriptionAthlete.value;
+  subscriptionAthlete.replaceChildren();
+
+  const firstOption = document.createElement("option");
+  firstOption.value = "";
+  firstOption.textContent = "اختر لاعبًا";
+  subscriptionAthlete.append(firstOption);
+
+  athletesCache.forEach((athlete) => {
+    const option = document.createElement("option");
+    option.value = athlete.id;
+    option.textContent = athlete.full_name || "بدون اسم";
+    subscriptionAthlete.append(option);
+  });
+
+  subscriptionAthlete.value = previousValue;
+}
+  async function loadSubscriptions() {
+  if (!subscriptionList || !paymentSubscription) return;
+
+  subscriptionList.textContent = "يتم تحميل الاشتراكات…";
+
+  const { data, error } = await client
+    .from("subscriptions")
+    .select("id, athlete_id, subscription_month, amount_due, amount_paid, status")
+    .order("subscription_month", { ascending: false });
+
+  if (error) {
+    subscriptionList.textContent = "تعذر تحميل الاشتراكات: " + error.message;
+    saySubscription("تعذر تحميل الاشتراكات.", "error");
+    return;
+  }
+
+  subscriptionList.replaceChildren();
+  paymentSubscription.replaceChildren();
+
+  const firstOption = document.createElement("option");
+  firstOption.value = "";
+  firstOption.textContent = "اختر اشتراكًا";
+  paymentSubscription.append(firstOption);
+
+  if (!data || data.length === 0) {
+    subscriptionList.textContent = "لا توجد اشتراكات حتى الآن.";
+    return;
+  }
+
+  data.forEach((subscription) => {
+    const athlete = athletesCache.find(
+      (item) => item.id === subscription.athlete_id
+    );
+
+    const athleteName = athlete
+      ? athlete.full_name
+      : "لاعب غير موجود";
+
+    const remaining = Number(subscription.amount_due) -
+      Number(subscription.amount_paid);
+
+    const item = document.createElement("div");
+    item.className = "data-row";
+
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = athleteName;
+
+    const detail = document.createElement("span");
+    detail.textContent =
+      `${subscription.subscription_month} · المطلوب: ${subscription.amount_due} دج · المدفوع: ${subscription.amount_paid} دج · ${remaining <= 0 ? "مدفوع" : "متبقي: " + remaining + " دج"}`;
+
+    details.append(name, detail);
+    item.append(details);
+    subscriptionList.append(item);
+
+    const option = document.createElement("option");
+    option.value = subscription.id;
+    option.textContent =
+      `${athleteName} · ${subscription.subscription_month} · المتبقي ${Math.max(0, remaining)} دج`;
+
+    paymentSubscription.append(option);
+  });
+  }
+  async function createSubscription(event) {
+  event.preventDefault();
+
+  const athleteId = subscriptionAthlete.value;
+  const month = subscriptionMonth.value;
+  const amountDue = Number(subscriptionAmountDue.value);
+
+  if (!athleteId || !month || !Number.isFinite(amountDue) || amountDue < 0) {
+    saySubscription("يرجى إدخال جميع بيانات الاشتراك بشكل صحيح.", "error");
+    return;
+  }
+
+  const { error } = await client
+    .from("subscriptions")
+    .insert({
+      athlete_id: athleteId,
+      subscription_month: `${month}-01`,
+      amount_due: amountDue
+    });
+
+  if (error) {
+    if (error.code === "23505") {
+      saySubscription("يوجد اشتراك لهذا اللاعب في هذا الشهر بالفعل.", "error");
+    } else {
+      saySubscription(showError("تعذر إنشاء الاشتراك", error), "error");
+    }
+    return;
+  }
+
+  saySubscription("تم إنشاء الاشتراك الشهري بنجاح.", "success");
+  await loadSubscriptions();
+  }
+  async function saveSubscriptionPayment(event) {
+  event.preventDefault();
+
+  const subscriptionId = paymentSubscription.value;
+  const amount = Number(paymentAmount.value);
+  const notes = paymentNotes.value.trim();
+
+  if (!subscriptionId || !Number.isFinite(amount) || amount <= 0) {
+    saySubscription("اختر الاشتراك وأدخل مبلغًا صحيحًا.", "error");
+    return;
+  }
+
+  const { error } = await client
+    .from("subscription_payments")
+    .insert({
+      subscription_id: subscriptionId,
+      amount,
+      notes: notes || null
+    });
+
+  if (error) {
+    saySubscription(showError("تعذر تسجيل الدفعة", error), "error");
+    return;
+  }
+
+  paymentAmount.value = "";
+  paymentNotes.value = "";
+
+  saySubscription("تم تسجيل الدفعة وتحديث المبلغ المدفوع بنجاح.", "success");
+  await loadSubscriptions();
+  }
   async function loadAthletes() {
     const list = $("athlete-management-list");
     list.textContent = "يتم تحميل اللاعبين…";
