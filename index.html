@@ -215,6 +215,71 @@
     سيتم عرض سجلات الحضور هنا.
   </div>
 </section>
+        
+<section class="data-card subscription-management">
+  <h3>إدارة الاشتراكات والمدفوعات</h3>
+  <p class="muted">متابعة اشتراكات اللاعبين وتسجيل الدفعات.</p>
+
+  <h3>إنشاء اشتراك شهري</h3>
+
+  <form id="subscription-create-form" class="athlete-form">
+    <label>
+      اختر اللاعب
+      <select id="subscription-athlete" required>
+        <option value="">اختر لاعبًا</option>
+      </select>
+    </label>
+
+    <label>
+      شهر الاشتراك
+      <input id="subscription-month" type="month" required>
+    </label>
+
+    <label>
+      المبلغ المطلوب بالدينار
+      <input id="subscription-amount-due" type="number" min="0" value="2000" required>
+    </label>
+
+    <div class="form-actions full-field">
+      <button type="submit" class="primary-button">إنشاء الاشتراك</button>
+    </div>
+  </form>
+
+  <div id="subscription-message" class="notice" role="status" aria-live="polite"></div>
+
+  <h3>تسجيل دفعة</h3>
+
+  <form id="subscription-payment-form" class="athlete-form">
+    <label class="full-field">
+      اختر الاشتراك
+      <select id="payment-subscription" required>
+        <option value="">اختر اشتراكًا</option>
+      </select>
+    </label>
+
+    <label>
+      مبلغ الدفعة بالدينار
+      <input id="payment-amount" type="number" min="1" step="0.01" required>
+    </label>
+
+    <label>
+      ملاحظات
+      <input id="payment-notes" type="text" placeholder="اختياري">
+    </label>
+
+    <div class="form-actions full-field">
+      <button type="submit" class="primary-button">تسجيل الدفعة</button>
+    </div>
+  </form>
+
+  <h3>سجل الاشتراكات</h3>
+  <button type="button" id="refresh-subscriptions">تحديث القائمة</button>
+
+  <div id="subscription-list" class="data-list">
+    سيتم عرض الاشتراكات هنا.
+  </div>
+</section>
+        
         <div class="data-grid">
           <article class="data-card">
             <h3>آخر اللاعبين</h3>
