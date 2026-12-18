@@ -783,10 +783,18 @@ async function deleteAttendance(id) {
       return;
     }
 
-    client = window.supabase.createClient(
-      window.ATLAS_SUPABASE_URL,
-      window.ATLAS_SUPABASE_ANON_KEY
-    );
+    try {
+  client = window.supabase.createClient(
+    window.ATLAS_SUPABASE_URL,
+    window.ATLAS_SUPABASE_ANON_KEY
+  );
+
+  setStatus("تم إنشاء اتصال Supabase بنجاح.", "success");
+} catch (error) {
+  console.error("Supabase error:", error);
+  setStatus("خطأ في الاتصال: " + error.message, "error");
+  return;
+    }
 
     setStatus("تم إعداد الاتصال. يمكنك تسجيل دخول المسؤول.", "success");
 
