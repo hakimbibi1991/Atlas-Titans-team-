@@ -453,6 +453,7 @@ function fillSubscriptionAthletes() {
 
       await loadAthletes();
       await loadCounts();
+      await loadUnpaidSubscriptions();
       await loadAttendance();
     } catch (error) {
       sayAthlete(showError("حدث خطأ أثناء الحفظ", error), "error");
@@ -690,7 +691,71 @@ async function deleteAttendance(id) {
         .reduce((total, payment) => total + Number(payment.amount || 0), 0)
         .toLocaleString("fr-DZ");
   }
+  async function loadUnpaidSubscriptions() {
+    const list = $("unpaid-subscriptions");
+    list.textContent = "يتم تحميل الاشتراكات…";
 
+    const { data: subscriptions, error } = await client
+      .from("subscriptions")
+      .select("id, athlete_id, subscription_month, amount_due, amount_paid")
+      .order("subscription_month", { ascending: true });
+
+    if (error) {
+      list.textContent = "تعذر تحميل الاشتراكات: " + error.message;
+      return;
+    }
+
+    const unpaid = (subscriptions || []).filter(
+      (sub) => Number(sub.amount_due || 0) > Number(sub.amount_paid || 0)
+    );
+
+    list.replaceChildren();
+
+    if (!unpaid.length) {
+      list.textContent = "لا توجد اشتراكات غير مدفوعة.";
+      return;
+    }
+
+    const athleteIds = [...new Set(unpaid.map((sub) => sub.athlete_id))];
+
+    const { data: athletes, error: athletesError } = await client
+      .from("athletes")
+      .select("id, full_name")
+      .in("id", athleteIds);
+
+    if (athletesError) {
+      list.textContent = "تعذر تحميل أسماء اللاعبين: " + athletesError.message;
+      return;
+    }
+
+    const names = new Map(
+      (athletes || []).map((athlete) => [athlete.id, athlete.full_name])
+    );
+
+    const currentMonth = new Date().toISOString().slice(0, 7);
+
+    unpaid.forEach((sub) => {
+      const remaining =
+        Number(sub.amount_due || 0) - Number(sub.amount_paid || 0);
+
+      const month = String(sub.subscription_month || "").slice(0, 7);
+      const overdue = month < currentMonth;
+
+      const item = document.createElement("div");
+      item.className = "data-row";
+
+      const name = document.createElement("strong");
+      name.textContent = names.get(sub.athlete_id) || "لاعب غير معروف";
+
+      const detail = document.createElement("span");
+      detail.textContent =
+        `الشهر: ${month} · المتبقي: ${remaining.toLocaleString("fr-DZ")} دج · ` +
+        (overdue ? "متأخر" : "غير مدفوع بالكامل");
+
+      item.append(name, detail);
+      list.append(item);
+    });
+  }
   async function loadRecentAthletes() {
     const list = $("athlete-list");
     list.textContent = "يتم تحميل اللاعبين…";
@@ -799,6 +864,7 @@ async function deleteAttendance(id) {
     await Promise.all([
       loadAthletes(),
       loadCounts(),
+      loadUnpaidSubscriptions(),
       loadRecentAthletes(),
       loadAnnouncements()
     ]);
