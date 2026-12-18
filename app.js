@@ -650,19 +650,45 @@ async function deleteAttendance(id) {
   }
 
   async function loadCounts() {
-    const results = await Promise.all([
-      client.from("athletes").select("id", { count: "exact", head: true }),
-      client.from("subscriptions").select("id", { count: "exact", head: true }),
-      client.from("attendance").select("id", { count: "exact", head: true })
-    ]);
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
+  ].join("-");
 
-    const ids = ["athlete-count", "subscription-count", "attendance-count"];
+  const results = await Promise.all([
+    client.from("athletes").select("id", { count: "exact", head: true }),
+    client.from("subscriptions").select("id", { count: "exact", head: true }),
+    client.from("attendance").select("id", { count: "exact", head: true }),
+    client.from("attendance").select("id", { count: "exact", head: true })
+      .eq("session_date", today).eq("status", "present"),
+    client.from("attendance").select("id", { count: "exact", head: true })
+      .eq("session_date", today).eq("status", "absent"),
+    client.from("subscription_payments").select("amount")
+  ]);
 
-    results.forEach((result, index) => {
-      $(ids[index]).textContent = result.error
-        ? "—"
-        : String(result.count ?? 0);
-    });
+  const ids = [
+    "athlete-count",
+    "subscription-count",
+    "attendance-count",
+    "present-count",
+    "absent-count"
+  ];
+
+  results.slice(0, 5).forEach((result, index) => {
+    $(ids[index]).textContent = result.error
+      ? "—"
+      : String(result.count ?? 0);
+  });
+
+  const payments = results[5];
+
+  $("collected-count").textContent = payments.error
+    ? "—"
+    : (payments.data || [])
+        .reduce((total, payment) => total + Number(payment.amount || 0), 0)
+        .toLocaleString("fr-DZ");
   }
 
   async function loadRecentAthletes() {
