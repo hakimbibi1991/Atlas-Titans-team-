@@ -781,7 +781,7 @@ async function deleteAttendance(id) {
       `مرحبًا، ${profile.full_name || "ولي الأمر"}`;
     await loadParentAthletes();
     await loadParentAttendance();
-
+    await loadParentSubscriptions();
     say("تم تسجيل الدخول إلى بوابة الأولياء.", "success");
     return;
   }
@@ -915,6 +915,126 @@ async function loadParentAttendance() {
     container.appendChild(card);
   });
 }
+  async function loadParentSubscriptions() {
+  const container = $("parent-subscriptions");
+  container.textContent = "جاري تحميل الاشتراكات...";
+
+  const { data: { user }, error: userError } =
+    await client.auth.getUser();
+
+  if (userError || !user) {
+    container.textContent = "يرجى تسجيل الدخول.";
+    return;
+  }
+
+  const { data: links, error: linksError } = await client
+    .from("guardian_links")
+    .select("athlete_id")
+    .eq("guardian_id", user.id);
+
+  if (linksError || !links || links.length === 0) {
+    container.textContent = "لا يوجد أبناء مرتبطون بهذا الحساب.";
+    return;
+  }
+
+  const athleteIds = links.map(link => link.athlete_id);
+
+  const { data: subscriptions, error } = await client
+    .from("subscriptions")
+    .select("id, athlete_id, subscription_month, amount_due, amount_paid, status")
+    .in("athlete_id", athleteIds)
+    .order("subscription_month", { ascending: false });
+
+  if (error) {
+    container.textContent = "تعذر تحميل الاشتراكات.";
+    return;
+  }
+
+  if (!subscriptions || subscriptions.length === 0) {
+    container.textContent = "لا توجد اشتراكات مسجلة حتى الآن.";
+    return;
+  }
+
+  const { data: athletes } = await client
+    .from("athletes")
+    .select("id, full_name")
+    .in("id", athleteIds);
+
+  const names = {};
+  (athletes || []).forEach(a => {
+    names[a.id] = a.full_name;
+  });
+
+  const subscriptionIds = subscriptions.map(s => s.id);
+
+  const { data: payments, error: paymentsError } = await client
+    .from("subscription_payments")
+    .select("subscription_id, amount, payment_date, notes")
+    .in("subscription_id", subscriptionIds)
+    .order("payment_date", { ascending: false });
+
+  if (paymentsError) {
+    container.textContent = "تعذر تحميل تفاصيل التسديدات.";
+    return;
+  }
+
+  container.replaceChildren();
+
+  subscriptions.forEach(subscription => {
+    const due = Number(subscription.amount_due || 0);
+    const paid = Number(subscription.amount_paid || 0);
+    const remaining = Math.max(0, due - paid);
+
+    const card = document.createElement("article");
+    card.className = "data-card";
+
+    const name = document.createElement("h3");
+    name.textContent = names[subscription.athlete_id] || "الابن";
+
+    const month = document.createElement("p");
+    month.textContent =
+      `الشهر: ${subscription.subscription_month}`;
+
+    const dueText = document.createElement("p");
+    dueText.textContent = `المبلغ المطلوب: ${due} دج`;
+
+    const paidText = document.createElement("p");
+    paidText.textContent = `المبلغ المدفوع: ${paid} دج`;
+
+    const remainingText = document.createElement("p");
+    remainingText.textContent = `المبلغ المتبقي: ${remaining} دج`;
+
+    const status = document.createElement("p");
+    status.textContent = remaining === 0
+      ? "حالة الاشتراك: مسدد بالكامل"
+      : "حالة الاشتراك: غير مسدد بالكامل";
+
+    card.append(name, month, dueText, paidText, remainingText, status);
+
+    const subscriptionPayments =
+      (payments || []).filter(p => p.subscription_id === subscription.id);
+
+    if (subscriptionPayments.length > 0) {
+      const heading = document.createElement("h4");
+      heading.textContent = "تفاصيل التسديدات";
+      card.appendChild(heading);
+
+      subscriptionPayments.forEach(payment => {
+        const item = document.createElement("p");
+        const date = new Date(payment.payment_date)
+          .toLocaleDateString("ar-DZ");
+
+        item.textContent =
+          `${date} — ${Number(payment.amount)} دج` +
+          (payment.notes ? ` — ${payment.notes}` : "");
+
+        card.appendChild(item);
+      });
+    }
+
+    container.appendChild(card);
+  });
+  }
   async function start() {
     if (!window.supabase?.createClient) {
       setStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", "error");
