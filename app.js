@@ -6,6 +6,7 @@
   const message = $("app-message");
   const form = $("login-form");
   const panel = $("admin-panel");
+  const parentPanel = $("parent-panel");
   const athleteForm = $("athlete-form");
   const attendanceForm = $("attendance-form");
 const subscriptionCreateForm = $("subscription-create-form");
@@ -52,8 +53,9 @@ const refreshSubscriptionsButton = $("refresh-subscriptions");
   }
 
   function showLogin() {
-    panel.hidden = true;
-    form.hidden = false;
+  panel.hidden = true;
+  parentPanel.hidden = true;
+  form.hidden = false;
   }
 
   function resetAthleteForm() {
