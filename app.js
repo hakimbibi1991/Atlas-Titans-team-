@@ -782,6 +782,7 @@ async function deleteAttendance(id) {
     await loadParentAthletes();
     await loadParentAttendance();
     await loadParentSubscriptions();
+    await loadParentSchedule();
     say("تم تسجيل الدخول إلى بوابة الأولياء.", "success");
     return;
   }
@@ -1032,6 +1033,57 @@ async function loadParentAttendance() {
       });
     }
 
+    container.appendChild(card);
+  });
+  }
+  async function loadParentSchedule() {
+  const container = $("parent-schedule");
+  container.textContent = "جاري تحميل جدول التدريب...";
+
+  const { data, error } = await client
+    .from("training_sessions")
+    .select("group_name, weekday, start_time, sport")
+    .order("weekday");
+
+  if (error) {
+    container.textContent = "تعذر تحميل جدول التدريب.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.textContent = "لا توجد حصص تدريب مسجلة.";
+    return;
+  }
+
+  container.replaceChildren();
+
+  const days = {
+    Saturday: "السبت",
+    Sunday: "الأحد",
+    Monday: "الإثنين",
+    Tuesday: "الثلاثاء",
+    Wednesday: "الأربعاء",
+    Thursday: "الخميس",
+    Friday: "الجمعة"
+  };
+
+  data.forEach(session => {
+    const card = document.createElement("article");
+    card.className = "data-card";
+
+    const group = document.createElement("strong");
+    group.textContent = session.group_name || "المجموعة";
+
+    const day = document.createElement("p");
+    day.textContent = `اليوم: ${days[session.weekday] || session.weekday}`;
+
+    const time = document.createElement("p");
+    time.textContent = `الساعة: ${(session.start_time || "").slice(0, 5)}`;
+
+    const sport = document.createElement("p");
+    sport.textContent = `الرياضة: ${session.sport || "—"}`;
+
+    card.append(group, day, time, sport);
     container.appendChild(card);
   });
   }
