@@ -788,6 +788,61 @@ async function deleteAttendance(id) {
   showLogin();
   say("هذا الحساب لا يملك صلاحية الدخول.", "error");
   }
+  async function loadParentAthletes() {
+  const { data: { user }, error: userError } = await client.auth.getUser();
+
+  if (userError || !user) return;
+
+  const container = $("parent-athletes");
+  container.textContent = "جاري تحميل الأبناء...";
+
+  const { data: links, error: linksError } = await client
+    .from("guardian_links")
+    .select("athlete_id, relation")
+    .eq("guardian_id", user.id);
+
+  if (linksError) {
+    container.textContent = "تعذر تحميل بيانات الأبناء.";
+    return;
+  }
+
+  if (!links || links.length === 0) {
+    container.textContent = "لا يوجد أبناء مرتبطون بهذا الحساب حتى الآن.";
+    return;
+  }
+
+  const athleteIds = links.map(link => link.athlete_id);
+
+  const { data: athletes, error: athletesError } = await client
+    .from("athletes")
+    .select("id, full_name, birth_date, level, sport")
+    .in("id", athleteIds);
+
+  if (athletesError) {
+    container.textContent = "تعذر تحميل معلومات الأبناء.";
+    return;
+  }
+
+  container.replaceChildren();
+
+  athletes.forEach(athlete => {
+    const card = document.createElement("article");
+    card.className = "data-card";
+
+    const name = document.createElement("strong");
+    name.textContent = athlete.full_name || "دون اسم";
+
+    const details = document.createElement("p");
+    details.textContent =
+      `الرياضة: ${athlete.sport || "—"} | المستوى: ${athlete.level || "—"}`;
+
+    const birth = document.createElement("p");
+    birth.textContent = `تاريخ الميلاد: ${athlete.birth_date || "—"}`;
+
+    card.append(name, details, birth);
+    container.appendChild(card);
+  });
+  }
 
   async function start() {
     if (!window.supabase?.createClient) {
