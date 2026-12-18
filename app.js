@@ -783,6 +783,7 @@ async function deleteAttendance(id) {
     await loadParentAttendance();
     await loadParentSubscriptions();
     await loadParentSchedule();
+    await loadParentAnnouncements();
     say("تم تسجيل الدخول إلى بوابة الأولياء.", "success");
     return;
   }
@@ -1087,6 +1088,46 @@ async function loadParentAttendance() {
     container.appendChild(card);
   });
   }
+  async function loadParentAnnouncements() {
+  const container = $("parent-announcements");
+  container.textContent = "جاري تحميل الإعلانات...";
+
+  const { data, error } = await client
+    .from("announcements")
+    .select("title, content, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    container.textContent = "تعذر تحميل الإعلانات.";
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    container.textContent = "لا توجد إعلانات حاليًا.";
+    return;
+  }
+
+  container.replaceChildren();
+
+  data.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "data-card";
+
+    const title = document.createElement("h3");
+    title.textContent = item.title || "إعلان الفريق";
+
+    const content = document.createElement("p");
+    content.textContent = item.content || "";
+
+    const date = document.createElement("small");
+    date.textContent = item.created_at
+      ? new Date(item.created_at).toLocaleDateString("ar-DZ")
+      : "";
+
+    card.append(title, content, date);
+    container.appendChild(card);
+  });
+      }
   async function start() {
     if (!window.supabase?.createClient) {
       setStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", "error");
