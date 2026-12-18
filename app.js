@@ -780,6 +780,7 @@ async function deleteAttendance(id) {
     $("parent-name").textContent =
       `مرحبًا، ${profile.full_name || "ولي الأمر"}`;
     await loadParentAthletes();
+    await loadParentAttendance();
 
     say("تم تسجيل الدخول إلى بوابة الأولياء.", "success");
     return;
