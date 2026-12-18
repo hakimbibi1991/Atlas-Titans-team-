@@ -724,35 +724,32 @@ async function deleteAttendance(id) {
   }
 
   async function loadDashboard() {
-    const { data: { user }, error: userError } = await client.auth.getUser();
+  const { data: { user }, error: userError } = await client.auth.getUser();
 
-    if (userError || !user) {
-      showLogin();
-      return;
-    }
+  if (userError || !user) {
+    showLogin();
+    return;
+  }
 
-    const { data: profile, error: profileError } = await client
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", user.id)
-      .single();
+  const { data: profile, error: profileError } = await client
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .single();
 
-    if (profileError || !profile) {
-      await client.auth.signOut();
-      showLogin();
-      say("لم نعثر على الملف الشخصي لهذا الحساب. راجع إعدادات profiles.", "error");
-      return;
-    }
+  if (profileError || !profile) {
+    await client.auth.signOut();
+    showLogin();
+    say("لم نعثر على الملف الشخصي لهذا الحساب.", "error");
+    return;
+  }
 
-    if (profile.role !== "admin") {
-      await client.auth.signOut();
-      showLogin();
-      say("هذه اللوحة مخصصة للمسؤول فقط. حسابك لا يحمل صلاحية admin.", "error");
-      return;
-    }
+  form.hidden = true;
 
-    form.hidden = true;
+  if (profile.role === "admin") {
+    parentPanel.hidden = true;
     panel.hidden = false;
+
     $("admin-name").textContent =
       `مرحبًا، ${profile.full_name || "مدير الفريق"}`;
 
@@ -769,9 +766,27 @@ async function deleteAttendance(id) {
     ]);
 
     await loadAttendance();
-       fillSubscriptionAthletes();
+    fillSubscriptionAthletes();
     await loadSubscriptions();
-    say("تم تسجيل الدخول والاتصال بقاعدة البيانات بنجاح.", "success");
+
+    say("تم تسجيل الدخول بنجاح.", "success");
+    return;
+  }
+
+  if (profile.role === "parent") {
+    panel.hidden = true;
+    parentPanel.hidden = false;
+
+    $("parent-name").textContent =
+      `مرحبًا، ${profile.full_name || "ولي الأمر"}`;
+
+    say("تم تسجيل الدخول إلى بوابة الأولياء.", "success");
+    return;
+  }
+
+  await client.auth.signOut();
+  showLogin();
+  say("هذا الحساب لا يملك صلاحية الدخول.", "error");
   }
 
   async function start() {
