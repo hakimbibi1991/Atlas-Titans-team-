@@ -57,7 +57,19 @@ const refreshSubscriptionsButton = $("refresh-subscriptions");
   parentPanel.hidden = true;
   form.hidden = false;
   }
+async function logoutParent() {
+  const { error } = await client.auth.signOut();
 
+  if (error) {
+    say("تعذر تسجيل الخروج. حاول مرة أخرى.", "error");
+    return;
+  }
+
+  showLogin();
+  say("تم تسجيل الخروج بنجاح.", "success");
+}
+
+$("parent-logout").addEventListener("click", logoutParent);
   function resetAthleteForm() {
     athleteForm.reset();
     $("athlete-id").value = "";
