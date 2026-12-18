@@ -1,8 +1,8 @@
 
 (() => {
   const $ = (id) => document.getElementById(id);
-
   const status = $("connection-status");
+  if (status) status.textContent = "تم تشغيل ملف app.js بنجاح";
   const message = $("app-message");
   const form = $("login-form");
   const panel = $("admin-panel");
