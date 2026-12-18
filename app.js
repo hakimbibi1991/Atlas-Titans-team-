@@ -844,7 +844,76 @@ async function deleteAttendance(id) {
     container.appendChild(card);
   });
   }
+async function loadParentAttendance() {
+  const container = $("parent-attendance");
+  container.textContent = "جاري تحميل سجل الحضور...";
 
+  const { data: { user }, error: userError } = await client.auth.getUser();
+
+  if (userError || !user) {
+    container.textContent = "يرجى تسجيل الدخول.";
+    return;
+  }
+
+  const { data: links, error: linksError } = await client
+    .from("guardian_links")
+    .select("athlete_id")
+    .eq("guardian_id", user.id);
+
+  if (linksError || !links || links.length === 0) {
+    container.textContent = "لا يوجد أبناء مرتبطون بهذا الحساب.";
+    return;
+  }
+
+  const athleteIds = links.map(link => link.athlete_id);
+
+  const { data: records, error } = await client
+    .from("attendance")
+    .select("athlete_id, session_date, status")
+    .in("athlete_id", athleteIds)
+    .order("session_date", { ascending: false });
+
+  if (error) {
+    container.textContent = "تعذر تحميل سجل الحضور.";
+    return;
+  }
+
+  if (!records || records.length === 0) {
+    container.textContent = "لا توجد سجلات حضور حتى الآن.";
+    return;
+  }
+
+  const names = {};
+  const { data: athletes } = await client
+    .from("athletes")
+    .select("id, full_name")
+    .in("id", athleteIds);
+
+  (athletes || []).forEach(a => {
+    names[a.id] = a.full_name;
+  });
+
+  container.replaceChildren();
+
+  records.forEach(record => {
+    const card = document.createElement("article");
+    card.className = "data-card";
+
+    const name = document.createElement("strong");
+    name.textContent = names[record.athlete_id] || "الابن";
+
+    const date = document.createElement("p");
+    date.textContent = `التاريخ: ${record.session_date}`;
+
+    const status = document.createElement("p");
+    status.textContent =
+      `الحالة: ${record.status === "present" ? "حاضر" :
+        record.status === "absent" ? "غائب" : record.status}`;
+
+    card.append(name, date, status);
+    container.appendChild(card);
+  });
+}
   async function start() {
     if (!window.supabase?.createClient) {
       setStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", "error");
