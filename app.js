@@ -752,8 +752,25 @@ async function deleteAttendance(id) {
         `الشهر: ${month} · المتبقي: ${remaining.toLocaleString("fr-DZ")} دج · ` +
         (overdue ? "متأخر" : "غير مدفوع بالكامل");
 
-      item.append(name, detail);
-      list.append(item);
+      const payButton = document.createElement("button");
+payButton.type = "button";
+payButton.textContent = "تسجيل دفعة";
+
+payButton.addEventListener("click", () => {
+  paymentSubscription.value = sub.id;
+  paymentAmount.value = remaining.toFixed(2);
+  paymentNotes.value = `اشتراك شهر ${month}`;
+
+  subscriptionPaymentForm.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+
+  paymentAmount.focus();
+});
+
+item.append(name, detail, payButton);
+list.append(item);
     });
   }
   async function loadRecentAthletes() {
