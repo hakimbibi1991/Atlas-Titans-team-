@@ -63,8 +63,10 @@ async function logoutParent() {
   const { error } = await client.auth.signOut();
 
   if (error) {
-    say("تعذر تسجيل الخروج. حاول مرة أخرى.", "error");
-    return;
+  console.error(error);
+  parentRequestMessage.textContent =
+    "خطأ: " + error.message + " (Code: " + error.code + ")";
+  return;
   }
 
   showLogin();
