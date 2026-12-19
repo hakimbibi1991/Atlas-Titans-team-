@@ -844,7 +844,43 @@ list.append(item);
       list.append(item);
     });
   }
+async function submitParentRequest(event) {
+  event.preventDefault();
 
+  const guardian_name = $("request-guardian-name").value.trim();
+  const email = $("request-email").value.trim();
+  const phone = $("request-phone").value.trim();
+  const athlete_name = $("request-athlete-name").value.trim();
+  const relation = $("request-relation").value;
+
+  if (!guardian_name || !email || !athlete_name) {
+    parentRequestMessage.textContent = "يرجى ملء البيانات المطلوبة.";
+    return;
+  }
+
+  const { error } = await client
+    .from("parent_requests")
+    .insert({
+      guardian_name,
+      email,
+      phone: phone || null,
+      athlete_name,
+      relation,
+      status: "pending"
+    });
+
+  if (error) {
+    console.error(error);
+    parentRequestMessage.textContent =
+      "تعذر إرسال الطلب. يرجى المحاولة لاحقًا.";
+    return;
+  }
+
+  parentRequestMessage.textContent =
+    "تم إرسال طلبك بنجاح. ستتم مراجعته من إدارة الفريق.";
+
+  parentRequestForm.reset();
+}
   async function loadDashboard() {
   const { data: { user }, error: userError } = await client.auth.getUser();
 
@@ -1341,7 +1377,9 @@ if (refreshSubscriptionsButton) {
     showLogin();
     say("تم تسجيل الخروج.");
   });
-
+if (parentRequestForm) {
+  parentRequestForm.addEventListener("submit", submitParentRequest);
+}
   start().catch((error) => {
     console.error(error);
     setStatus("حدث خطأ أثناء تشغيل الموقع: " + error.message, "error");
