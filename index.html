@@ -102,6 +102,48 @@
 
       <div id="app-message" class="notice" role="status" aria-live="polite"></div>
 
+<section class="data-card" id="parent-request-section">
+  <h3>طلب إنشاء حساب الولي</h3>
+  <p class="muted">أرسل بياناتك لربط حسابك بملف ابنك في الفريق.</p>
+
+  <form id="parent-request-form" class="athlete-form">
+    <label>
+      اسم الولي الكامل
+      <input id="request-guardian-name" type="text" required maxlength="150">
+    </label>
+
+    <label>
+      البريد الإلكتروني
+      <input id="request-email" type="email" required maxlength="200">
+    </label>
+
+    <label>
+      رقم الهاتف
+      <input id="request-phone" type="tel" maxlength="30">
+    </label>
+
+    <label>
+      اسم اللاعب (ابنك)
+      <input id="request-athlete-name" type="text" required maxlength="150">
+    </label>
+
+    <label>
+      صلة القرابة
+      <select id="request-relation">
+        <option value="أب">أب</option>
+        <option value="أم">أم</option>
+        <option value="ولي آخر">ولي آخر</option>
+      </select>
+    </label>
+
+    <div class="form-actions full-field">
+      <button class="primary-button" type="submit">إرسال طلب الحساب</button>
+    </div>
+  </form>
+
+  <div id="parent-request-message" class="notice" role="status" aria-live="polite"></div>
+</section>
+
       <section id="admin-panel" class="admin-panel" hidden>
         <div class="admin-top">
           <div>
