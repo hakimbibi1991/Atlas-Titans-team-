@@ -88,17 +88,22 @@
 
       <div id="connection-status" class="notice">يتم تجهيز الاتصال بقاعدة البيانات…</div>
 
-      <form id="login-form" class="login-form">
-        <label>
-          البريد الإلكتروني
-          <input id="email" type="email" autocomplete="username" required placeholder="admin@example.com">
-        </label>
-        <label>
-          كلمة المرور
-          <input id="password" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
-        </label>
-        <button class="primary-button" type="submit">تسجيل الدخول</button>
-      </form>
+      
+<form id="login-form" class="login-form">
+  <label>
+    البريد الإلكتروني
+    <input id="email" type="email" autocomplete="username" required placeholder="admin@example.com">
+  </label>
+  <label>
+    كلمة المرور
+    <input id="password" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+  </label>
+  <button class="primary-button" type="submit">تسجيل الدخول</button>
+  <button id="forgot-password" type="button" class="secondary-button">
+    نسيت كلمة المرور؟
+  </button>
+</form>
+
 
       <div id="app-message" class="notice" role="status" aria-live="polite"></div>
 
