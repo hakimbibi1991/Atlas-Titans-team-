@@ -9,6 +9,8 @@
   const parentPanel = $("parent-panel");
   const athleteForm = $("athlete-form");
   const attendanceForm = $("attendance-form");
+    const parentRequestForm = $("parent-request-form");
+  const parentRequestMessage = $("parent-request-message");
 const subscriptionCreateForm = $("subscription-create-form");
 const subscriptionPaymentForm = $("subscription-payment-form");
 const subscriptionAthlete = $("subscription-athlete");
