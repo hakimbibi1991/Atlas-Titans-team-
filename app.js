@@ -955,12 +955,13 @@ async function submitParentRequest(event) {
     setTodayAsDefault();
 
     await Promise.all([
-      loadAthletes(),
-      loadCounts(),
-      loadUnpaidSubscriptions(),
-      loadRecentAthletes(),
-      loadAnnouncements()
-    ]);
+  loadAthletes(),
+  loadCounts(),
+  loadUnpaidSubscriptions(),
+  loadRecentAthletes(),
+  loadAnnouncements(),
+  loadParentRequests()
+]);
 
     await loadAttendance();
     fillSubscriptionAthletes();
