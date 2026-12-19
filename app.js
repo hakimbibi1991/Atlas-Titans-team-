@@ -848,9 +848,34 @@ list.append(item);
   }
   async function loadParentRequests() {
   const list = $("parent-requests-list");
-  if (!list) return;
+  const athleteSelect = $("parent-request-athlete");
+
+  if (!list || !athleteSelect) return;
 
   list.textContent = "يتم تحميل الطلبات…";
+  athleteSelect.replaceChildren();
+
+  const defaultOption = document.createElement("option");
+  defaultOption.value = "";
+  defaultOption.textContent = "اختر اللاعب";
+  athleteSelect.append(defaultOption);
+
+  const { data: athletes, error: athletesError } = await client
+    .from("athletes")
+    .select("id, full_name")
+    .order("full_name");
+
+  if (athletesError) {
+    list.textContent = "تعذر تحميل اللاعبين: " + athletesError.message;
+    return;
+  }
+
+  athletes.forEach((athlete) => {
+    const option = document.createElement("option");
+    option.value = athlete.id;
+    option.textContent = athlete.full_name;
+    athleteSelect.append(option);
+  });
 
   const { data, error } = await client
     .from("parent_requests")
@@ -878,7 +903,7 @@ list.append(item);
       "الولي: " + request.guardian_name +
       " | البريد: " + request.email +
       " | الهاتف: " + (request.phone || "غير محدد") +
-      " | اللاعب: " + request.athlete_name +
+      " | اللاعب المطلوب: " + request.athlete_name +
       " | القرابة: " + (request.relation || "غير محددة") +
       " | الحالة: " + request.status;
 
@@ -891,32 +916,40 @@ list.append(item);
       approve.className = "primary-button";
 
       approve.addEventListener("click", () => {
-        updateParentRequestStatus(request.id, "approved");
+        const athleteId = athleteSelect.value;
+
+        if (!athleteId) {
+          alert("اختر اللاعب أولاً.");
+          return;
+        }
+
+        updateParentRequestStatus(request.id, "approved", athleteId);
       });
 
-      const reject = document.createElement("button");
-      reject.type = "button";
-      reject.textContent = "رفض الطلب";
-      reject.className = "secondary-button";
-
-      reject.addEventListener("click", () => {
-        updateParentRequestStatus(request.id, "rejected");
-      });
-
-      item.append(approve, reject);
+      item.append(approve);
     }
 
     list.append(item);
   });
-}
+  }
 
-async function updateParentRequestStatus(requestId, newStatus) {
+async function updateParentRequestStatus(requestId, newStatus, athleteId) {
+  const updateData = {
+    status: newStatus,
+    reviewed_at: new Date().toISOString()
+  };
+
+  if (newStatus === "approved") {
+    if (!athleteId) {
+      alert("اختر اللاعب أولاً.");
+      return;
+    }
+    updateData.athlete_id = athleteId;
+  }
+
   const { error } = await client
     .from("parent_requests")
-    .update({
-      status: newStatus,
-      reviewed_at: new Date().toISOString()
-    })
+    .update(updateData)
     .eq("id", requestId);
 
   if (error) {
@@ -924,7 +957,7 @@ async function updateParentRequestStatus(requestId, newStatus) {
     return;
   }
 
-  alert(newStatus === "approved" ? "تم قبول الطلب." : "تم رفض الطلب.");
+  alert(newStatus === "approved" ? "تم قبول الطلب وربط اللاعب بالطلب." : "تم رفض الطلب.");
   await loadParentRequests();
 }
 async function submitParentRequest(event) {
