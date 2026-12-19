@@ -846,6 +846,46 @@ list.append(item);
       list.append(item);
     });
   }
+  async function loadParentRequests() {
+  const list = $("parent-requests-list");
+  if (!list) return;
+
+  list.textContent = "يتم تحميل الطلبات…";
+
+  const { data, error } = await client
+    .from("parent_requests")
+    .select("id, guardian_name, email, phone, athlete_name, relation, status, created_at")
+    .order("created_at", { ascending: false });
+
+  list.replaceChildren();
+
+  if (error) {
+    list.textContent = "تعذر تحميل الطلبات: " + error.message;
+    return;
+  }
+
+  if (!data?.length) {
+    list.textContent = "لا توجد طلبات حتى الآن.";
+    return;
+  }
+
+  data.forEach((request) => {
+    const item = document.createElement("div");
+    item.className = "data-row";
+
+    const details = document.createElement("p");
+    details.textContent =
+      "الولي: " + request.guardian_name +
+      " | البريد: " + request.email +
+      " | الهاتف: " + (request.phone || "غير محدد") +
+      " | اللاعب: " + request.athlete_name +
+      " | القرابة: " + (request.relation || "غير محددة") +
+      " | الحالة: " + request.status;
+
+    item.append(details);
+    list.append(item);
+  });
+  }
 async function submitParentRequest(event) {
   event.preventDefault();
 
