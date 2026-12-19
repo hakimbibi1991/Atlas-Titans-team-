@@ -932,32 +932,54 @@ list.append(item);
     list.append(item);
   });
   }
-
 async function updateParentRequestStatus(requestId, newStatus, athleteId) {
-  const updateData = {
-    status: newStatus,
-    reviewed_at: new Date().toISOString()
-  };
-
   if (newStatus === "approved") {
     if (!athleteId) {
       alert("اختر اللاعب أولاً.");
       return;
     }
-    updateData.athlete_id = athleteId;
+
+    const { data, error } = await client.functions.invoke(
+      "invite-parent-",
+      {
+        body: {
+          request_id: requestId,
+          athlete_id: athleteId
+        }
+      }
+    );
+
+    if (error) {
+      alert("تعذر إرسال الدعوة: " + error.message);
+      return;
+    }
+
+    if (!data?.success) {
+      alert("تعذر إكمال العملية: " + (data?.error || "خطأ غير معروف"));
+      return;
+    }
+
+    alert(data.message === "Invitation sent and athlete linked"
+      ? "تم إرسال الدعوة وربط الولي باللاعب بنجاح."
+      : "تم ربط الحساب الموجود باللاعب بنجاح.");
+
+  } else if (newStatus === "rejected") {
+    const { error } = await client
+      .from("parent_requests")
+      .update({
+        status: "rejected",
+        reviewed_at: new Date().toISOString()
+      })
+      .eq("id", requestId);
+
+    if (error) {
+      alert("تعذر رفض الطلب: " + error.message);
+      return;
+    }
+
+    alert("تم رفض الطلب.");
   }
 
-  const { error } = await client
-    .from("parent_requests")
-    .update(updateData)
-    .eq("id", requestId);
-
-  if (error) {
-    alert("تعذر تحديث الطلب: " + error.message);
-    return;
-  }
-
-  alert(newStatus === "approved" ? "تم قبول الطلب وربط اللاعب بالطلب." : "تم رفض الطلب.");
   await loadParentRequests();
 }
 async function submitParentRequest(event) {
