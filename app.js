@@ -883,9 +883,50 @@ list.append(item);
       " | الحالة: " + request.status;
 
     item.append(details);
+
+    if (request.status === "pending") {
+      const approve = document.createElement("button");
+      approve.type = "button";
+      approve.textContent = "قبول الطلب";
+      approve.className = "primary-button";
+
+      approve.addEventListener("click", () => {
+        updateParentRequestStatus(request.id, "approved");
+      });
+
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.textContent = "رفض الطلب";
+      reject.className = "secondary-button";
+
+      reject.addEventListener("click", () => {
+        updateParentRequestStatus(request.id, "rejected");
+      });
+
+      item.append(approve, reject);
+    }
+
     list.append(item);
   });
+}
+
+async function updateParentRequestStatus(requestId, newStatus) {
+  const { error } = await client
+    .from("parent_requests")
+    .update({
+      status: newStatus,
+      reviewed_at: new Date().toISOString()
+    })
+    .eq("id", requestId);
+
+  if (error) {
+    alert("تعذر تحديث الطلب: " + error.message);
+    return;
   }
+
+  alert(newStatus === "approved" ? "تم قبول الطلب." : "تم رفض الطلب.");
+  await loadParentRequests();
+}
 async function submitParentRequest(event) {
   event.preventDefault();
 
