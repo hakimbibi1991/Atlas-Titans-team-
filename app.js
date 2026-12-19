@@ -855,10 +855,7 @@ async function submitParentRequest(event) {
   const athlete_name = $("request-athlete-name").value.trim();
   const relation = $("request-relation").value;
 
-  if (!guardian_name || !email || !athlete_name) {
-    parentRequestMessage.textContent = "يرجى ملء البيانات المطلوبة.";
-    return;
-  }
+  parentRequestMessage.textContent = "جارٍ إرسال الطلب...";
 
   const { error } = await client
     .from("parent_requests")
@@ -867,14 +864,13 @@ async function submitParentRequest(event) {
       email,
       phone: phone || null,
       athlete_name,
-      relation,
-      status: "pending"
+      relation
     });
 
   if (error) {
-    console.error(error);
+    console.error("Parent request error:", error);
     parentRequestMessage.textContent =
-      "تعذر إرسال الطلب. يرجى المحاولة لاحقًا.";
+      "خطأ: " + error.message + " (Code: " + error.code + ")";
     return;
   }
 
