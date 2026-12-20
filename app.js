@@ -1448,7 +1448,19 @@ async function loadParentAttendance() {
 
     setStatus("تم إعداد الاتصال. يمكنك تسجيل دخول المسؤول.", "success");
 
-    const { data: { session }, error } = await client.auth.getSession();
+ 
+    client.auth.onAuthStateChange(
+      (event, session) => {
+        if (event === "PASSWORD_RECOVERY" && session) {
+          $("password-recovery-section").style.display = "block";
+          form.hidden = true;
+          panel.hidden = true;
+          parentPanel.hidden = true;
+          $("new-password").focus();
+        }
+      }
+    );
+   const { data: { session }, error } = await client.auth.getSession();
 
     if (error) {
       setStatus("تعذر التحقق من جلسة الدخول: " + error.message, "error");
