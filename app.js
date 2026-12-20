@@ -421,12 +421,13 @@ function fillSubscriptionAthletes() {
     }
 
     const athleteData = {
-      full_name: fullName,
-      birth_date: $("athlete-birth").value || null,
-      level: $("athlete-level").value || null,
-      sport: $("athlete-sport").value || null,
-      notes: $("athlete-notes").value.trim() || null
-    };
+  full_name: fullName,
+  guardian_phone: $("athlete-guardian-phone").value.trim() || null,
+  birth_date: $("athlete-birth").value || null,
+  level: $("athlete-level").value || null,
+  sport: $("athlete-sport").value || null,
+  notes: $("athlete-notes").value.trim() || null
+};
 
     const saveButton = $("athlete-save");
     saveButton.disabled = true;
