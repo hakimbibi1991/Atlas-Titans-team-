@@ -99,14 +99,14 @@
 
       <div id="connection-status" class="notice">يتم تجهيز الاتصال بقاعدة البيانات…</div>
 
-      
-<script>
+  <script>
 window.addEventListener("error", function(event) {
   document.getElementById("connection-status").textContent =
-    "JS ERROR: " + event.message;
+    "JS ERROR: " + event.message +
+    " | LINE: " + event.lineno +
+    " | FILE: " + event.filename;
 });
 </script>
-  
 <form id="login-form" class="login-form">
   <label>
     البريد الإلكتروني
