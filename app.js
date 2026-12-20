@@ -1541,6 +1541,44 @@ if (forgotPasswordButton) {
   });
 }
   
+  });
+}
+
+const recoveryForm = $("password-recovery-form");
+
+if (recoveryForm) {
+  recoveryForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const newPassword = $("new-password").value;
+    const confirmPassword = $("confirm-password").value;
+
+    if (newPassword.length < 8) {
+      alert("كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      alert("كلمتا المرور غير متطابقتين.");
+      return;
+    }
+
+    const { error } = await client.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) {
+      alert("تعذر تغيير كلمة المرور: " + error.message);
+      return;
+    }
+
+    alert("تم تغيير كلمة المرور بنجاح.");
+    recoveryForm.reset();
+    $("password-recovery-section").style.display = "none";
+    showLogin();
+  });
+}
+
   start().catch((error) => {
     console.error(error);
     setStatus("حدث خطأ أثناء تشغيل الموقع: " + error.message, "error");
