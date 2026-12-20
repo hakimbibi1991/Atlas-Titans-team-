@@ -1467,8 +1467,13 @@ async function loadParentAttendance() {
       return;
     }
 
-    if (session) await loadDashboard();
+    if (session) {
+  const recoverySection = $("password-recovery-section");
+
+  if (recoverySection.style.display !== "block") {
+    await loadDashboard();
   }
+    }
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
