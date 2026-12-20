@@ -378,7 +378,6 @@ function fillSubscriptionAthletes() {
   }
 
   async function deleteAthlete(id) {
-  async function deleteAthlete(id) {
   const athlete = athletesCache.find((item) => item.id === id);
   if (!athlete) return;
 
