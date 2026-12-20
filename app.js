@@ -1471,13 +1471,11 @@ async function loadParentAttendance() {
       return;
     }
 
-    if (session) {
-  const recoverySection = $("password-recovery-section");
+    const recoverySection = $("password-recovery-section");
 
-  if (recoverySection.style.display !== "block") {
-    await loadDashboard();
-  }
-    }
+if (session && recoverySection && recoverySection.style.display !== "block") {
+  await loadDashboard();
+}
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
