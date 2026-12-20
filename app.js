@@ -406,6 +406,7 @@ function fillSubscriptionAthletes() {
   await loadAthletes();
   await loadCounts();
   await loadAttendance();
+    await loadSubscriptions();
   }
 
   async function saveAthlete(event) {
