@@ -73,7 +73,11 @@ async function logoutParent() {
   say("تم تسجيل الخروج بنجاح.", "success");
 }
 
-$("parent-logout").addEventListener("click", logoutParent);
+const parentLogoutButton = $("parent-logout");
+
+if (parentLogoutButton) {
+  parentLogoutButton.addEventListener("click", logoutParent);
+}
   function resetAthleteForm() {
     athleteForm.reset();
     $("athlete-id").value = "";
