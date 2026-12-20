@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const status = $("connection-status");
-  if (status) status.textContent = "تم تشغيل ملف app.js بنجاح";
+  if (status) status.textContent = "APP JS LOADED";
   const message = $("app-message");
   const form = $("login-form");
   const panel = $("admin-panel");
