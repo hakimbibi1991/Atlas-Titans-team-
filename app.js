@@ -1552,9 +1552,6 @@ if (forgotPasswordButton) {
     alert("تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.");
   });
 }
-  
-  });
-}
 
 const recoveryForm = $("password-recovery-form");
 
