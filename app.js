@@ -378,33 +378,35 @@ function fillSubscriptionAthletes() {
   }
 
   async function deleteAthlete(id) {
-    const athlete = athletesCache.find((item) => item.id === id);
-    if (!athlete) return;
+  async function deleteAthlete(id) {
+  const athlete = athletesCache.find((item) => item.id === id);
+  if (!athlete) return;
 
-    const confirmed = window.confirm(
-      `هل أنت متأكد من حذف اللاعب "${athlete.full_name}"؟ لا يمكن التراجع عن هذا الحذف.`
-    );
+  const confirmed = window.confirm(
+    `هل أنت متأكد من حذف اللاعب "${athlete.full_name}" وجميع بياناته المرتبطة؟ لا يمكن التراجع عن هذا الحذف.`
+  );
 
-    if (!confirmed) return;
+  if (!confirmed) return;
 
-    sayAthlete("جارٍ حذف اللاعب…");
+  sayAthlete("جارٍ حذف اللاعب…");
 
-    const { error } = await client
-      .from("athletes")
-      .delete()
-      .eq("id", id);
+  const { error } = await client.rpc(
+    "delete_athlete_and_related",
+    { p_athlete_id: id }
+  );
 
-    if (error) {
-      sayAthlete(showError("تعذر حذف اللاعب", error), "error");
-      return;
-    }
+  if (error) {
+    sayAthlete(showError("تعذر حذف اللاعب", error), "error");
+    return;
+  }
 
-    if ($("athlete-id").value === id) resetAthleteForm();
+  if ($("athlete-id").value === id) resetAthleteForm();
 
-    sayAthlete("تم حذف اللاعب بنجاح.", "success");
-    await loadAthletes();
-    await loadCounts();
-    await loadAttendance();
+  sayAthlete("تم حذف اللاعب وجميع بياناته المرتبطة بنجاح.", "success");
+
+  await loadAthletes();
+  await loadCounts();
+  await loadAttendance();
   }
 
   async function saveAthlete(event) {
