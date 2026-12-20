@@ -1592,7 +1592,9 @@ if (recoveryForm) {
     recoveryForm.reset();
     $("password-recovery-section").style.display = "none";
     showLogin();
-  });
+    });
+}
+
 }
 
   start().catch((error) => {
