@@ -1515,6 +1515,32 @@ if (refreshSubscriptionsButton) {
 if (parentRequestForm) {
   parentRequestForm.addEventListener("submit", submitParentRequest);
 }
+  
+const forgotPasswordButton = $("forgot-password");
+
+if (forgotPasswordButton) {
+  forgotPasswordButton.addEventListener("click", async () => {
+    const email = $("email").value.trim();
+
+    if (!email) {
+      alert("أدخل البريد الإلكتروني أولاً.");
+      $("email").focus();
+      return;
+    }
+
+    const { error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+
+    if (error) {
+      alert("تعذر إرسال رسالة الاستعادة: " + error.message);
+      return;
+    }
+
+    alert("تم إرسال رابط استعادة كلمة المرور إلى بريدك الإلكتروني.");
+  });
+}
+  
   start().catch((error) => {
     console.error(error);
     setStatus("حدث خطأ أثناء تشغيل الموقع: " + error.message, "error");
