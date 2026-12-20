@@ -290,7 +290,7 @@ function fillSubscriptionAthletes() {
 
     const { data, error } = await client
       .from("athletes")
-      .select("id, full_name, birth_date, level, sport, notes, created_at")
+      .select("id, full_name, birth_date, level, sport, notes, guardian_phone, created_at")
       .order("created_at", { ascending: false });
 
     if (error) {
