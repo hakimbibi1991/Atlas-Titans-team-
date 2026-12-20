@@ -15,14 +15,6 @@
   <script src="config.js"></script>
   <script defer src="app.js"></script>
 </head>
-  <script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/service-worker.js")
-        .catch(error => console.error("Service Worker:", error));
-    });
-  }
-  </script>
 <body>
   <img src="/IMG_20261016_010422_489.jpg" alt="ATLAS TITAN'S TEAM" style="width:150px;height:150px;object-fit:contain;display:block;margin:20px auto;">
   <header class="site-header">
