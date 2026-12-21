@@ -838,33 +838,130 @@ list.append(item);
   }
 
   async function loadAnnouncements() {
-    const list = $("announcement-list");
-    list.textContent = "يتم تحميل الإعلانات…";
+  const list = $("announcement-list");
+  if (!list) return;
 
-    const { data, error } = await client
-      .from("announcements")
-      .select("id, title, created_at")
-      .order("created_at", { ascending: false })
-      .limit(5);
+  list.textContent = "يتم تحميل الإعلانات…";
 
-    list.replaceChildren();
+  const { data, error } = await client
+    .from("announcements")
+    .select("id, title, content, created_at")
+    .order("created_at", { ascending: false })
+    .limit(20);
 
-    if (error) {
-      list.textContent = "تعذر تحميل الإعلانات: " + error.message;
-      return;
+  list.replaceChildren();
+
+  if (error) {
+    list.textContent = "تعذر تحميل الإعلانات: " + error.message;
+    return;
+  }
+
+  if (!data?.length) {
+    list.textContent = "لا توجد إعلانات بعد.";
+    return;
+  }
+
+  const { data: { user } } = await client.auth.getUser();
+  let isAdmin = false;
+
+  if (user) {
+    const { data: profile } = await client
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    isAdmin = profile?.role === "admin";
+  }
+
+  data.forEach((announcement) => {
+    const item = document.createElement("div");
+    item.className = "data-row";
+
+    const title = document.createElement("strong");
+    title.textContent = announcement.title || "إعلان بدون عنوان";
+
+    const content = document.createElement("p");
+    content.textContent = announcement.content || "";
+
+    item.append(title, content);
+
+    if (isAdmin) {
+      const actions = document.createElement("div");
+      actions.className = "athlete-actions";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "secondary-button";
+      editButton.textContent = "تعديل";
+
+      editButton.addEventListener("click", () => {
+        editAnnouncement(announcement);
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "secondary-button delete-button";
+      deleteButton.textContent = "حذف";
+
+      deleteButton.addEventListener("click", () => {
+        deleteAnnouncement(announcement.id);
+      });
+
+      actions.append(editButton, deleteButton);
+      item.append(actions);
     }
 
-    if (!data?.length) {
-      list.textContent = "لا توجد إعلانات بعد.";
-      return;
-    }
+    list.append(item);
+  });
+}
+  async function editAnnouncement(announcement) {
+  const newTitle = prompt("عدّل عنوان الإعلان:", announcement.title || "");
 
-    data.forEach((announcement) => {
-      const item = document.createElement("div");
-      item.className = "data-row";
-      item.textContent = announcement.title || "إعلان بدون عنوان";
-      list.append(item);
-    });
+  if (newTitle === null) return;
+
+  const newContent = prompt("عدّل نص الإعلان:", announcement.content || "");
+
+  if (newContent === null) return;
+
+  if (!newTitle.trim() || !newContent.trim()) {
+    alert("العنوان والنص مطلوبان.");
+    return;
+  }
+
+  const { error } = await client
+    .from("announcements")
+    .update({
+      title: newTitle.trim(),
+      content: newContent.trim()
+    })
+    .eq("id", announcement.id);
+
+  if (error) {
+    alert("تعذر تعديل الإعلان: " + error.message);
+    return;
+  }
+
+  alert("تم تعديل الإعلان بنجاح.");
+  await loadAnnouncements();
+  }
+  async function deleteAnnouncement(announcementId) {
+  const confirmed = confirm("هل أنت متأكد من حذف هذا الإعلان نهائيًا؟");
+
+  if (!confirmed) return;
+
+  const { error } = await client
+    .from("announcements")
+    .delete()
+    .eq("id", announcementId);
+
+  if (error) {
+    alert("تعذر حذف الإعلان: " + error.message);
+    return;
+  }
+
+  alert("تم حذف الإعلان بنجاح.");
+  await loadAnnouncements();
   }
   async function loadParentRequests() {
   const list = $("parent-requests-list");
