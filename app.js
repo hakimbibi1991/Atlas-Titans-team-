@@ -1607,7 +1607,16 @@ async function loadParentAttendance() {
     }
 
     setStatus("تم إعداد الاتصال. يمكنك تسجيل دخول المسؤول.", "success");
+await loadSiteSettings();
 
+setupImagePreview("site-logo-file", "site-logo-preview");
+setupImagePreview("site-hero-file", "site-hero-preview");
+
+const siteSettingsForm = $("site-settings-form");
+
+if (siteSettingsForm) {
+  siteSettingsForm.addEventListener("submit", saveSiteSettings);
+}
  
     client.auth.onAuthStateChange(
       (event, session) => {
