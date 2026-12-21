@@ -212,6 +212,45 @@ window.addEventListener("error", function(event) {
         </div>
 
         <div class="stats">
+          <section class="data-card" id="site-settings-section">
+  <h3>إعدادات الموقع</h3>
+  <p class="muted">تغيير شعار الفريق وصورة الصفحة الرئيسية من الهاتف.</p>
+
+  <form id="site-settings-form" class="athlete-form">
+
+    <label>
+      شعار الفريق
+      <input type="file" id="site-logo-file" accept="image/*">
+    </label>
+
+    <img
+      id="site-logo-preview"
+      alt="معاينة الشعار"
+      hidden
+      style="width:120px;height:120px;object-fit:contain;border-radius:8px;"
+    >
+
+    <label>
+      صورة الصفحة الرئيسية
+      <input type="file" id="site-hero-file" accept="image/*">
+    </label>
+
+    <img
+      id="site-hero-preview"
+      alt="معاينة صورة الصفحة الرئيسية"
+      hidden
+      style="width:100%;max-width:400px;max-height:220px;object-fit:cover;border-radius:8px;"
+    >
+
+    <div class="form-actions full-field">
+      <button type="submit" class="primary-button">
+        حفظ صور الموقع
+      </button>
+    </div>
+  </form>
+
+  <div id="site-settings-message" class="notice" role="status"></div>
+          </section>
           <article class="stat">
             <span>اللاعبون</span>
             <strong id="athlete-count">—</strong>
