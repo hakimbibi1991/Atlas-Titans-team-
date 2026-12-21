@@ -1527,10 +1527,11 @@ if (session && recoverySection && recoverySection.style.display !== "block") {
   });
 
   $("refresh-athletes").addEventListener("click", async () => {
-    sayAthlete("جارٍ تحديث القائمة…");
-    await loadAthletes();
-    await loadAttendance();
-  });
+  sayAthlete("جارٍ تحديث القائمة…");
+  await loadAthletes();
+  await loadAttendance();
+  sayAthlete("تم تحديث قائمة اللاعبين والحضور.", "success");
+});
 
   attendanceForm.addEventListener("submit", saveAttendance);
 if (subscriptionCreateForm) {
