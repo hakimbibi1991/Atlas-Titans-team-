@@ -1442,6 +1442,146 @@ async function loadParentAttendance() {
     container.appendChild(card);
   });
       }
+  
+  // إعدادات شعار الموقع وصورة الصفحة الرئيسية
+
+  async function loadSiteSettings() {
+    const { data, error } = await client
+      .from("site_settings")
+      .select("key, value");
+
+    if (error) {
+      console.error("Site settings error:", error);
+      return;
+    }
+
+    const settings = Object.fromEntries(
+      (data || []).map(item => [item.key, item.value])
+    );
+
+    if (settings.logo_url) {
+      const logo = $("site-logo");
+      if (logo) logo.src = settings.logo_url;
+    }
+
+    if (settings.hero_url) {
+      const hero = $("site-hero-image");
+      if (hero) {
+        hero.src = settings.hero_url;
+        hero.hidden = false;
+      }
+
+      const heroMark = $("hero-mark");
+      if (heroMark) heroMark.hidden = true;
+    }
+  }
+
+  async function uploadSiteImage(file, folder) {
+    if (!file) return null;
+
+    if (!file.type.startsWith("image/")) {
+      throw new Error("يرجى اختيار صورة فقط.");
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميغابايت.");
+    }
+
+    const extension = file.name.split(".").pop().toLowerCase();
+    const path = `${folder}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+    const { error } = await client.storage
+      .from("site-assets")
+      .upload(path, file, {
+        contentType: file.type,
+        cacheControl: "3600",
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    const { data } = client.storage
+      .from("site-assets")
+      .getPublicUrl(path);
+
+    return data.publicUrl;
+  }
+
+  function setupImagePreview(inputId, previewId) {
+    const input = $(inputId);
+    const preview = $(previewId);
+
+    if (!input || !preview) return;
+
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+
+      if (!file) {
+        preview.hidden = true;
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+    });
+  }
+
+  async function saveSiteSettings(event) {
+    event.preventDefault();
+
+    const button = $("site-settings-form")
+      .querySelector('button[type="submit"]');
+
+    const message = $("site-settings-message");
+    const logoFile = $("site-logo-file").files[0];
+    const heroFile = $("site-hero-file").files[0];
+
+    if (!logoFile && !heroFile) {
+      message.textContent = "اختر شعاراً أو صورة لحفظها.";
+      return;
+    }
+
+    button.disabled = true;
+    message.textContent = "جارٍ رفع الصور وحفظ الإعدادات...";
+
+    try {
+      const settings = [];
+
+      if (logoFile) {
+        const url = await uploadSiteImage(logoFile, "logo");
+        settings.push({ key: "logo_url", value: url });
+      }
+
+      if (heroFile) {
+        const url = await uploadSiteImage(heroFile, "hero");
+        settings.push({ key: "hero_url", value: url });
+      }
+
+      const { error } = await client
+        .from("site_settings")
+        .upsert(settings, { onConflict: "key" });
+
+      if (error) throw error;
+
+      await loadSiteSettings();
+
+      $("site-settings-form").reset();
+      $("site-logo-preview").hidden = true;
+      $("site-hero-preview").hidden = true;
+
+      message.textContent = "تم حفظ صور الموقع بنجاح.";
+      message.className = "notice success";
+
+    } catch (error) {
+      console.error("Save site settings error:", error);
+      message.textContent = "تعذر حفظ الصور: " + error.message;
+      message.className = "notice error";
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function start() {
     if (!window.supabase?.createClient) {
       setStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", "error");
