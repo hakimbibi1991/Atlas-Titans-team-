@@ -1516,7 +1516,10 @@ if (session && recoverySection && recoverySection.style.display !== "block") {
     await loadDashboard();
   });
 
-  athleteForm.addEventListener("submit", saveAthlete);
+  athleteForm.addEventListener("submit", (event) => {
+  alert("تم الضغط على زر حفظ اللاعب ووصل الحدث إلى الاستمارة.");
+  saveAthlete(event);
+});
 
   $("athlete-cancel").addEventListener("click", () => {
     resetAthleteForm();
