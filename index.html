@@ -485,7 +485,42 @@ window.addEventListener("error", function(event) {
         </div>
       </section>
     </section>
-        <section id="parent-panel" class="admin-panel" hidden>
+    
+       
+<section class="data-card" id="admin-announcements-section">
+  <h3>إدارة إعلانات الفريق</h3>
+
+  <form id="admin-announcement-form" class="athlete-form">
+    <label>
+      عنوان الإعلان
+      <input
+        type="text"
+        id="announcement-title"
+        placeholder="اكتب عنوان الإعلان"
+        required>
+    </label>
+
+    <label class="full-field">
+      نص الإعلان
+      <textarea
+        id="announcement-content"
+        rows="5"
+        placeholder="اكتب تفاصيل الإعلان هنا"
+        required></textarea>
+    </label>
+
+    <div class="form-actions full-field">
+      <button type="submit" class="primary-button">
+        نشر الإعلان
+      </button>
+    </div>
+  </form>
+
+  <div id="admin-announcement-message"
+       class="notice"
+       role="status"></div>
+</section>
+ <section id="parent-panel" class="admin-panel" hidden>
       <header class="panel-header">
   <div>
     <h2>بوابة الأولياء</h2>
