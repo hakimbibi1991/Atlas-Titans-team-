@@ -79,12 +79,21 @@ if (parentLogoutButton) {
   parentLogoutButton.addEventListener("click", logoutParent);
 }
   function resetAthleteForm() {
+  if (athleteForm) {
     athleteForm.reset();
-    $("athlete-id").value = "";
+  }
+
+  const athleteIdInput = $("athlete-id");
+  if (athleteIdInput) athleteIdInput.value = "";
+
   const guardianPhoneInput = $("athlete-guardian-phone");
-if (guardianPhoneInput) guardianPhoneInput.value = "";
-    $("athlete-save").textContent = "حفظ اللاعب";
-    $("athlete-cancel").hidden = true;
+  if (guardianPhoneInput) guardianPhoneInput.value = "";
+
+  const saveButton = $("athlete-save");
+  if (saveButton) saveButton.textContent = "حفظ اللاعب";
+
+  const cancelButton = $("athlete-cancel");
+  if (cancelButton) cancelButton.hidden = true;
   }
 
   function showError(prefix, error) {
