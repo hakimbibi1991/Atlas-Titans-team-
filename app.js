@@ -81,7 +81,7 @@ if (parentLogoutButton) {
   function resetAthleteForm() {
     athleteForm.reset();
     $("athlete-id").value = "";
-    $("athlete-guardian-phone").value = "";
+  
     $("athlete-save").textContent = "حفظ اللاعب";
     $("athlete-cancel").hidden = true;
   }
