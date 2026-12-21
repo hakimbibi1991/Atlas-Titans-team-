@@ -1035,6 +1035,46 @@ async function submitParentRequest(event) {
 
   parentRequestForm.reset();
 }
+
+  async function submitAdminAnnouncement(event) {
+  event.preventDefault();
+
+  const title = $("announcement-title").value.trim();
+  const content = $("announcement-content").value.trim();
+  const message = $("admin-announcement-message");
+
+  if (!title || !content) {
+    message.textContent = "يرجى كتابة عنوان الإعلان ونصه.";
+    return;
+  }
+
+  message.textContent = "جارٍ نشر الإعلان...";
+
+  const { data: { user }, error: userError } = await client.auth.getUser();
+
+  if (userError || !user) {
+    message.textContent = "يجب تسجيل دخول المسؤول أولاً.";
+    return;
+  }
+
+  const { error } = await client
+    .from("announcements")
+    .insert({ title, content });
+
+  if (error) {
+    message.textContent = "تعذر نشر الإعلان: " + error.message;
+    return;
+  }
+
+  message.textContent = "تم نشر الإعلان بنجاح.";
+  $("admin-announcement-form").reset();
+
+  await loadAnnouncements();
+
+  if (typeof loadParentAnnouncements === "function") {
+    await loadParentAnnouncements();
+  }
+}
   async function loadDashboard() {
   const { data: { user }, error: userError } = await client.auth.getUser();
 
@@ -1702,6 +1742,14 @@ if (refreshSubscriptionsButton) {
   });
 if (parentRequestForm) {
   parentRequestForm.addEventListener("submit", submitParentRequest);
+}
+    const adminAnnouncementForm = $("admin-announcement-form");
+
+if (adminAnnouncementForm) {
+  adminAnnouncementForm.addEventListener(
+    "submit",
+    submitAdminAnnouncement
+  );
 }
   
 const forgotPasswordButton = $("forgot-password");
