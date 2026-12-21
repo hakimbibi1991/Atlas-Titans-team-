@@ -101,6 +101,16 @@
 
   <script>
 window.addEventListener("error", function(event) {
+  const status = document.getElementById("connection-status");
+  if (status) {
+    status.textContent =
+      "JS ERROR: " + event.message +
+      " | LINE: " + event.lineno +
+      " | COLUMN: " + event.colno +
+      " | FILE: " + event.filename;
+  }
+});
+</script>
   document.getElementById("connection-status").textContent =
     "JS ERROR: " + event.message +
     " | LINE: " + event.lineno +
