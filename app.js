@@ -81,7 +81,8 @@ if (parentLogoutButton) {
   function resetAthleteForm() {
     athleteForm.reset();
     $("athlete-id").value = "";
-  
+  const guardianPhoneInput = $("athlete-guardian-phone");
+if (guardianPhoneInput) guardianPhoneInput.value = "";
     $("athlete-save").textContent = "حفظ اللاعب";
     $("athlete-cancel").hidden = true;
   }
@@ -366,7 +367,8 @@ function fillSubscriptionAthletes() {
 
     $("athlete-id").value = athlete.id;
     $("athlete-name").value = athlete.full_name || "";
-    $("athlete-guardian-phone").value = athlete.guardian_phone || "";
+    const guardianPhoneInput = $("athlete-guardian-phone");
+if (guardianPhoneInput) guardianPhoneInput.value = athlete.guardian_phone || "";
     $("athlete-birth").value = athlete.birth_date || "";
     $("athlete-level").value = athlete.level || "";
     $("athlete-sport").value = athlete.sport || "";
