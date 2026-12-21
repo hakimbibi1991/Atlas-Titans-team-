@@ -426,7 +426,7 @@ if (guardianPhoneInput) guardianPhoneInput.value = athlete.guardian_phone || "";
 
     const athleteData = {
   full_name: fullName,
-  guardian_phone: $("athlete-guardian-phone").value.trim() || null,
+  guardian_phone: $("athlete-guardian-phone")?.value.trim() || null,
   birth_date: $("athlete-birth").value || null,
   level: $("athlete-level").value || null,
   sport: $("athlete-sport").value || null,
