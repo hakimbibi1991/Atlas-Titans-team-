@@ -1605,8 +1605,10 @@ if (recoveryForm) {
 }
 
   start().catch((error) => {
-    console.error(error);
-    setStatus("حدث خطأ أثناء تشغيل الموقع: " + error.message, "error");
-  });
-})();
-                 
+  console.error("START ERROR:", error.stack || error);
+  setStatus(
+    "خطأ التشغيل: " + error.message +
+    " | التفاصيل: " + (error.stack || ""),
+    "error"
+  );
+});
